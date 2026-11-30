@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>자세 데이터 수집</title>
+<style>
+:root{
+  --bg:#0e1116; --card:#161a22; --card2:#1c212b; --line:#2a303c; --text:#e9ecf2; --muted:#8a93a6;
+  --ok:#3ddc84; --warn:#ffb020; --bad:#ff5468; --acc:#5aa9ff;
+  --STAND:#3ddc84; --SIT:#39c6ff; --SQUAT:#5a8bff; --BEND:#ffc531; --LYING:#ff5468;
+  --FALL:#ff3b5c; --RECOVER:#b48cff; --UNKNOWN:#8a93a6; --NONE:#5b6375;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);
+  font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+.wrap{max-width:1400px;margin:0 auto;padding:16px}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+header h1{font-size:20px;margin:0;font-weight:700;letter-spacing:-.3px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;
+  background:var(--card2);border:1px solid var(--line);font-size:13px;color:var(--muted);white-space:nowrap}
+.pill b{color:var(--text);font-weight:600}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--muted)}
+.rec .dot{background:var(--bad);animation:blink 1s infinite}
+.rec{color:#ffd0d6;border-color:#5a2630;background:#2a151a}
+@keyframes blink{50%{opacity:.25}}
+.spacer{flex:1}
+.grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px}
+@media (max-width:900px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.card h2{margin:0 0 10px;font-size:13px;font-weight:600;color:var(--muted);letter-spacing:.3px}
+.preview{position:relative;border-radius:12px;overflow:hidden;background:#000;aspect-ratio:4/3}
+.preview img{width:100%;height:100%;object-fit:contain;display:block}
+.preview .off{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:14px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.chip{padding:6px 10px;border-radius:8px;font-size:13px;font-weight:600;background:var(--card2);border:1px solid var(--line);color:var(--muted)}
+.chip.ok{color:#0b1a10;background:var(--ok);border-color:var(--ok)}
+.chip.no{color:#fff;background:#4a1f27;border-color:#6b2a35}
+.frame-msg{margin-top:10px;font-size:15px;font-weight:600}
+.pred{display:flex;align-items:center;gap:14px;margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--card2)}
+.pred .lab{font-size:26px;font-weight:800}
+.pred .why{font-size:12px;color:var(--muted);margin-top:2px}
+.feat{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;margin-top:8px}
+/* 안내 카드 */
+.guide{display:flex;flex-direction:column;gap:14px;min-height:100%}
+.stepno{font-size:15px;color:var(--muted);font-weight:600}
+.posebig{font-size:clamp(44px,6.4vw,84px);font-weight:900;line-height:1.05;letter-spacing:-1.5px}
+.view{display:inline-block;margin-left:10px;font-size:.38em;font-weight:700;padding:6px 12px;border-radius:10px;
+  background:var(--card2);border:1px solid var(--line);vertical-align:middle;letter-spacing:0}
+.guidetxt{font-size:clamp(17px,1.7vw,22px);line-height:1.5;color:#cfd5e2}
+.timer{display:flex;align-items:center;gap:22px}
+.ring{position:relative;width:180px;height:180px;flex:none}
+.ring svg{transform:rotate(-90deg)}
+.ring .num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-size:76px;font-weight:900;font-variant-numeric:tabular-nums}
+.phase{font-size:clamp(26px,3vw,40px);font-weight:900}
+.phase.prep{color:var(--warn)} .phase.hold{color:var(--ok)} .phase.pause{color:var(--muted)}
+.match{font-size:15px;color:var(--muted);margin-top:6px}
+.next{font-size:14px;color:var(--muted)}
+.bar{height:8px;border-radius:99px;background:var(--card2);overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--acc);width:0;transition:width .3s}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--card2);padding:11px 16px;border-radius:12px;cursor:pointer;font-weight:600;font-size:15px}
+.btn:hover{border-color:#44506a}
+.btn.primary{background:var(--acc);border-color:var(--acc);color:#06121f}
+.btn.danger{background:#3a1820;border-color:#6b2a35;color:#ffd0d6}
+.btn kbd{font-size:11px;color:var(--muted);margin-left:6px;border:1px solid var(--line);border-radius:4px;padding:0 4px}
+.btn.primary kbd{color:#06121f;border-color:#06121f55}
+/* 시작 폼 */
+.form{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted)}
+.form input,.form select{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:11px 12px}
+.form .full{grid-column:1/-1}
+.check{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.check li{display:flex;gap:10px;align-items:flex-start;font-size:15px;line-height:1.45}
+.check li::before{content:"";flex:none;width:18px;height:18px;margin-top:2px;border-radius:5px;border:2px solid var(--line)}
+.warnbox{padding:12px 14px;border-radius:12px;background:#2a2112;border:1px solid #5a4317;color:#ffd894;font-size:14px;line-height:1.5}
+/* 단계 표 */
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 8px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--muted);font-weight:600;font-size:12px}
+tr.cur td{background:#1d2a3d}
+.st{font-weight:700;font-size:12px;padding:3px 8px;border-radius:6px;background:var(--card2);color:var(--muted)}
+.st.done{background:#123522;color:var(--ok)} .st.doing{background:#1d2a3d;color:var(--acc)} .st.skipped{background:#33240f;color:var(--warn)}
+.tag{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.good{color:var(--ok)} .mid{color:var(--warn)} .badc{color:var(--bad)}
+.tablewrap{overflow-x:auto}
+.muted{color:var(--muted)}
+.hide{display:none!important}
+.toggle{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);cursor:pointer;user-select:none}
+.toggle input{accent-color:var(--acc)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>자세 데이터 수집</h1>
+    <span class="pill" id="recPill"><span class="dot"></span><span id="recTxt">대기</span></span>
+    <span class="pill">검출 <b id="fps">-</b> fps</span>
+    <span class="pill">사람 <b id="np">-</b></span>
+    <span class="pill" id="conn">연결됨</span>
+    <span class="spacer"></span>
+    <label class="toggle"><input type="checkbox" id="optVoice" checked> 음성 안내</label>
+    <label class="toggle"><input type="checkbox" id="optPrev" checked> 미리보기</label>
+  </header>
+
+  <div class="grid">
+    <!-- 왼쪽: 카메라 + 화면 점검 -->
+    <section class="card">
+      <h2>카메라 · 화면 점검</h2>
+      <div class="preview"><img id="img" alt=""><div class="off hide" id="imgOff">미리보기 꺼짐 (수집에는 영향 없음)</div></div>
+      <div class="chips" id="chips"></div>
+      <div class="frame-msg" id="frameMsg">-</div>
+      <div class="pred">
+        <div>
+          <div class="muted" style="font-size:12px">1차 자동 판단</div>
+          <div class="lab" id="predLab">-</div>
+          <div class="why" id="predWhy"></div>
+        </div>
+      </div>
+      <div class="feat" id="feat"></div>
+    </section>
+
+    <!-- 오른쪽: 시작 폼 / 진행 안내 / 결과 -->
+    <section class="card">
+      <!-- 시작 전 -->
+      <div id="setup">
+        <h2>수집 준비</h2>
+        <ul class="check" style="margin-bottom:14px">
+          <li><span>카메라 앞 2~3m 공간을 비우고, 의자 1개와 매트를 준비했다</span></li>
+          <li><span>왼쪽 화면에서 <b>머리부터 발목까지 모두 초록색</b>이고 "전신 OK"가 뜬다</span></li>
+          <li><span>노트북 소리를 켰다 (단계마다 음성과 삐 소리로 안내)</span></li>
+        </ul>
+        <div class="warnbox" style="margin-bottom:14px">쓰러짐 재현은 반드시 매트 위에서, 무릎을 먼저 꿇고 천천히 옆으로 눕는 방식으로 하세요. 세게 넘어지지 마세요.</div>
+        <div class="form">
+          <label>피험자 이름(영문/숫자)<input id="subj" placeholder="예: jorin" maxlength="20"></label>
+          <label>반복 횟수<select id="rounds"><option value="1">1회 (약 4분)</option><option value="2">2회 (약 8분)</option><option value="3">3회 (약 12분)</option></select></label>
+          <label class="full">메모 (조명, 카메라 높이, 옷 등)<input id="note" placeholder="예: 카메라 높이 1.6m, 형광등, 검정 패딩"></label>
+        </div>
+        <div class="btns" style="margin-top:16px"><button class="btn primary" id="bStart">수집 시작</button></div>
+        <h2 style="margin-top:22px">진행 순서</h2>
+        <div class="tablewrap"><table id="protoTbl"></table></div>
+        <div id="lastResult" class="hide" style="margin-top:22px"></div>
+      </div>
+
+      <!-- 진행 중 -->
+      <div id="run" class="guide hide">
+        <div class="row"><span class="stepno" id="stepNo"></span><span class="spacer"></span><span class="pill">경과 <b id="elapsed">0</b>초 · <b id="frames">0</b>프레임</span></div>
+        <div class="bar"><i id="progress"></i></div>
+        <div class="posebig" id="poseName"></div>
+        <div class="guidetxt" id="guideTxt"></div>
+        <div class="timer">
+          <div class="ring">
+            <svg width="180" height="180"><circle cx="90" cy="90" r="80" stroke="#2a303c" stroke-width="12" fill="none"/>
+              <circle id="arc" cx="90" cy="90" r="80" stroke="#3ddc84" stroke-width="12" fill="none" stroke-linecap="round" stroke-dasharray="502.65" stroke-dashoffset="0"/></svg>
+            <div class="num" id="secs">0</div>
+          </div>
+          <div>
+            <div class="phase" id="phase"></div>
+            <div class="match" id="liveMatch"></div>
+            <div class="next" id="nextTxt" style="margin-top:8px"></div>
+          </div>
+        </div>
+        <div class="btns">
+          <button class="btn" id="bPause">일시정지<kbd>Space</kbd></button>
+          <button class="btn" id="bRedo">이 단계 다시<kbd>R</kbd></button>
+          <button class="btn" id="bBack">이전 단계<kbd>B</kbd></button>
+          <button class="btn" id="bSkip">건너뛰기<kbd>N</kbd></button>
+          <span class="spacer"></span>
+          <button class="btn danger" id="bStop">수집 종료</button>
+        </div>
+        <div class="tablewrap"><table id="stepTbl"></table></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+let KO = {STAND:'서기',SIT:'앉기',SQUAT:'쪼그려 앉기',BEND:'허리 숙이기',LYING:'눕기',UNKNOWN:'판단 보류',NONE:'사람 없음'};
+const KO2 = {FALL:'쓰러짐',RECOVER:'정상 복귀'};
+const ko = l => KO[l] || KO2[l] || l;
+const col = l => getComputedStyle(document.documentElement).getPropertyValue('--' + l).trim() || '#8a93a6';
+const ARC = 502.65;
+let lastKey = '', lastSec = -1, actx = null, wasActive = false, protoDrawn = false;
+
+/* ---- 소리 ---- */
+function audio(){ try{ actx = actx || new (window.AudioContext||window.webkitAudioContext)(); actx.resume(); }catch(e){} }
+function beep(f=880, d=.12, v=.25){
+  if(!actx || !$('#optVoice').checked) return;
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.frequency.value = f; g.gain.setValueAtTime(v, actx.currentTime);
+  g.gain.exponentialRampToValueAtTime(.001, actx.currentTime + d);
+  o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime + d);
+}
+function say(t){
+  if(!$('#optVoice').checked || !window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(t); u.lang = 'ko-KR'; u.rate = 1.05;
+  const v = speechSynthesis.getVoices().find(v => v.lang && v.lang.startsWith('ko')); if(v) u.voice = v;
+  speechSynthesis.speak(u);
+}
+
+/* ---- API ---- */
+async function api(p, body){
+  const r = await fetch('/api/' + p, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body||{})});
+  return r.json();
+}
+$('#bStart').onclick = async () => {
+  audio();
+  const r = await api('start', {subject: $('#subj').value, note: $('#note').value, rounds: +$('#rounds').value});
+  if(!r.ok) alert(r.msg || '시작 실패');
+};
+$('#bPause').onclick = () => api(window._paused ? 'resume' : 'pause');
+$('#bRedo').onclick = () => api('redo');
+$('#bBack').onclick = () => api('back');
+$('#bSkip').onclick = () => api('skip');
+$('#bStop').onclick = () => { if(confirm('수집을 종료할까요? 지금까지 기록은 저장됩니다.')) api('stop'); };
+document.addEventListener('keydown', e => {
+  if(!wasActive || e.target.tagName === 'INPUT') return;
+  const k = e.key.toLowerCase();
+  if(k === ' '){ e.preventDefault(); $('#bPause').click(); }
+  else if(k === 'r') api('redo'); else if(k === 'b') api('back'); else if(k === 'n') api('skip');
+});
+
+/* ---- 미리보기 ---- */
+function setPreview(){
+  const on = $('#optPrev').checked;
+  $('#img').src = on ? '/stream?' + Date.now() : '';
+  $('#img').classList.toggle('hide', !on); $('#imgOff').classList.toggle('hide', on);
+}
+$('#optPrev').onchange = setPreview;
+
+/* ---- 렌더 ---- */
+const pct = v => v == null ? '<span class="muted">-</span>' :
+  `<span class="${v >= 80 ? 'good' : v >= 50 ? 'mid' : 'badc'}">${v}%</span>`;
+const stTxt = {todo:'대기', doing:'진행 중', done:'완료', skipped:'건너뜀'};
+
+function stepTable(rows, cur){
+  return '<tr><th>#</th><th>자세</th><th>방향</th><th>상태</th><th>사람</th><th>전신</th><th>자동판단 일치</th></tr>' +
+    rows.map((s, i) => `<tr class="${i === cur ? 'cur' : ''}"><td>${i+1}${s.round > 1 ? '<span class="muted"> ·R'+s.round+'</span>' : ''}</td>
+      <td><span class="tag" style="background:${col(s.label)}"></span>${s.name}</td><td class="muted">${s.view}</td>
+      <td><span class="st ${s.status}">${stTxt[s.status]}${s.attempts > 1 ? ' ×'+s.attempts : ''}</span></td>
+      <td>${pct(s.person_pct)}</td><td>${pct(s.full_pct)}</td><td>${s.kind === 'action' ? '<span class="muted">동작</span>' : pct(s.match_pct)}</td></tr>`).join('');
+}
+
+function render(s){
+  KO = Object.assign(KO, s.labels || {});
+  $('#fps').textContent = s.fps; $('#np').textContent = s.pred.persons;
+  $('#conn').textContent = s.cam_ok ? '카메라 정상' : '카메라 응답 없음';
+  $('#conn').style.color = s.cam_ok ? '' : 'var(--bad)';
+
+  /* 화면 점검 */
+  const fr = s.pred.framing;
+  if(fr){
+    $('#chips').innerHTML = Object.entries(fr.parts).map(([k, v]) => `<span class="chip ${v ? 'ok' : 'no'}">${k}</span>`).join('') +
+      `<span class="chip ${fr.edge ? 'no' : 'ok'}">${fr.edge ? '화면 가장자리 걸림' : '가장자리 여유'}</span><span class="chip">관절 ${fr.vis}/17</span>`;
+    const miss = Object.entries(fr.parts).filter(([, v]) => !v).map(([k]) => k);
+    $('#frameMsg').innerHTML = fr.full ? '<span class="good">전신 OK</span>' :
+      `<span class="mid">${miss.length ? miss.join('·') + ' 안 보임' : '몸이 화면 끝에 닿음'} → ${miss.includes('발목') || miss.includes('무릎') ? '카메라에서 더 멀리 서거나 카메라를 아래로' : fr.edge ? '화면 가운데로' : '가리는 물체 치우기'}</span>`;
+  } else {
+    $('#chips').innerHTML = ''; $('#frameMsg').innerHTML = '<span class="badc">사람이 안 보입니다</span>';
+  }
+  const p = s.pred;
+  $('#predLab').textContent = ko(p.label); $('#predLab').style.color = col(p.label);
+  $('#predWhy').textContent = `현재 프레임: ${p.raw} — ${p.why}`;
+  const f = p.feat || {}, n = (k, d=0) => f[k] == null ? '-' : (+f[k]).toFixed(d);
+  $('#feat').textContent = `몸통 ${n('torso_deg')}° · 무릎 ${n('knee_deg')}° · 허벅지비 ${n('thigh_r',2)} · 골반-발목비 ${n('hipank_r',2)} · 박스비 ${n('box_ar',2)}`;
+
+  /* 세션 */
+  const S = s.session;
+  const rec = $('#recPill');
+  rec.classList.toggle('rec', S.active);
+  $('#recTxt').textContent = S.active ? (S.paused ? '일시정지 (녹화 중)' : '녹화 중') : '대기';
+  $('#setup').classList.toggle('hide', S.active); $('#run').classList.toggle('hide', !S.active);
+
+  if(!protoDrawn && S.protocol){
+    $('#protoTbl').innerHTML = '<tr><th>#</th><th>자세</th><th>방향</th><th>준비</th><th>유지</th></tr>' +
+      S.protocol.map((x, i) => `<tr><td>${i+1}</td><td><span class="tag" style="background:${col(x.label)}"></span>${x.name}</td><td class="muted">${x.view}</td><td>${x.prep}초</td><td>${x.hold}초</td></tr>`).join('');
+    protoDrawn = true;
+  }
+
+  if(S.active){
+    wasActive = true; window._paused = S.paused;
+    const st = S.step;
+    $('#stepNo').textContent = `${S.index + 1} / ${S.total} 단계` + (st.round > 1 ? ` · ${st.round}회차` : '') + (S.attempt > 1 ? ` · 재시도 ${S.attempt-1}` : '');
+    $('#progress').style.width = (100 * (S.index + (S.phase === 'hold' ? .5 : 0)) / S.total) + '%';
+    $('#poseName').innerHTML = `<span style="color:${col(st.label)}">${st.name}</span><span class="view">${st.view}</span>`;
+    $('#guideTxt').textContent = st.guide;
+    const sec = Math.ceil(S.remaining);
+    $('#secs').textContent = sec;
+    const ph = S.paused ? 'pause' : S.phase;
+    $('#phase').className = 'phase ' + ph;
+    $('#phase').textContent = S.paused ? '일시정지' : S.phase === 'prep' ? '준비하세요' : (st.kind === 'action' ? '동작 시작!' : '그대로 유지');
+    $('#arc').style.stroke = S.paused ? '#8a93a6' : S.phase === 'prep' ? '#ffb020' : '#3ddc84';
+    $('#arc').style.strokeDashoffset = ARC * (1 - S.remaining / Math.max(S.phase_total, .01));
+    const cur = S.steps[S.index];
+    $('#liveMatch').innerHTML = S.phase === 'hold' && st.kind === 'static' && cur.frames ?
+      `자동판단 일치 ${pct(cur.match_pct)} · 전신 ${pct(cur.full_pct)}` : '';
+    $('#nextTxt').textContent = S.next ? `다음: ${S.next.name} (${S.next.view})` : '마지막 단계';
+    $('#bPause').innerHTML = (S.paused ? '계속' : '일시정지') + '<kbd>Space</kbd>';
+    $('#elapsed').textContent = Math.round(S.elapsed); $('#frames').textContent = S.frames;
+    $('#stepTbl').innerHTML = stepTable(S.steps, S.index);
+
+    /* 음성·소리 안내 */
+    const key = `${S.index}|${S.phase}|${S.attempt}`;
+    if(key !== lastKey){
+      if(S.phase === 'prep'){ beep(660, .18); say(`${st.name}, ${st.view}. ${st.guide}`); }
+      else { beep(1046, .45, .35); say(st.kind === 'action' ? '지금 시작' : '시작, 그대로 유지하세요'); }
+      lastKey = key; lastSec = sec;
+    } else if(sec !== lastSec){
+      if(!S.paused && sec >= 1 && sec <= 3) beep(S.phase === 'prep' ? 520 : 440, .1, .2);
+      lastSec = sec;
+    }
+  } else {
+    if(wasActive){ wasActive = false; lastKey = ''; beep(880, .2); setTimeout(() => beep(1175, .35), 220); say('수집이 끝났습니다. 수고하셨습니다.'); }
+    const R = S.result;
+    if(R){
+      $('#lastResult').classList.remove('hide');
+      $('#lastResult').innerHTML = `<h2>마지막 수집 결과 · ${R.why}</h2>
+        <div class="muted" style="font-size:13px;margin-bottom:8px">${R.seconds}초 · ${R.frames}프레임 · 저장: <code>${R.dir}</code></div>
+        <div class="tablewrap"><table>${stepTable(R.steps, -1)}</table></div>`;
+    }
+  }
+}
+
+async function poll(){
+  try{
+    const s = await (await fetch('/state', {cache:'no-store'})).json();
+    render(s);
+  }catch(e){ $('#conn').textContent = '서버 연결 끊김'; $('#conn').style.color = 'var(--bad)'; }
+  setTimeout(poll, 200);
+}
+if(window.speechSynthesis) speechSynthesis.onvoiceschanged = () => {};
+setPreview(); poll();
+</script>
+</body>
+</html>
