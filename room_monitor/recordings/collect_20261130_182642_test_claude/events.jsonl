@@ -1,0 +1,11 @@
+{"t": 0.0, "frame": 0, "kind": "prep", "step": 0, "id": "stand_front", "attempt": 1}
+{"t": 7.017, "frame": 171, "kind": "hold", "step": 0, "id": "stand_front", "attempt": 1}
+{"t": 8.512, "frame": 208, "kind": "pause"}
+{"t": 10.522, "frame": 258, "kind": "resume"}
+{"t": 10.526, "frame": 258, "kind": "redo", "step": 0, "attempt": 1}
+{"t": 10.526, "frame": 258, "kind": "prep", "step": 0, "id": "stand_front", "attempt": 2}
+{"t": 10.53, "frame": 258, "kind": "skip", "step": 0}
+{"t": 10.53, "frame": 258, "kind": "prep", "step": 1, "id": "stand_side", "attempt": 1}
+{"t": 10.533, "frame": 258, "kind": "back", "step": 1}
+{"t": 10.534, "frame": 258, "kind": "prep", "step": 0, "id": "stand_front", "attempt": 3}
+{"t": 13.541, "frame": 332, "kind": "stop", "why": "중단"}

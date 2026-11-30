@@ -1,11 +1,6 @@
-.venv/
 __pycache__/
-models/
-recordings/
-logs/
-bench/out/
-*.pt
-*.onnx
-*.engine
-*.jpg
+*.pyc
 *.mp4
+*.avi
+*.mkv
+*.mov

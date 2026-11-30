@@ -1,20 +1,26 @@
-# room_monitor — 낙상 감지 (Jetson Orin Nano)
+# jorin — Jetson Orin Nano 작업 모음
 
-종합설계과제. USB 카메라 + YOLO11 Pose로 자세를 판단하고 쓰러짐을 감지한다.
-Jetson `~/room_monitor`의 코드가 10분마다 이 저장소로 자동 저장된다 (`scripts/git_autosync.sh`).
+Jetson 홈 폴더에서 **2025-09-01 이후 수정된 작업 파일**이 10분마다 자동으로 저장된다
+(`room_monitor/scripts/git_autosync.sh`, cron). 폴더 구조는 Jetson 홈(`~/`)과 같다.
 
+| 폴더 | 내용 |
+|---|---|
+| `room_monitor/` | **종합설계: 낙상 감지** — YOLO11 Pose 검출, 자세 판단, 데이터 수집, 레이더 테스트 |
+| `fall_detection/` | 낙상 감지 시스템 모듈 구조(뼈대) |
+| `capstone_laptop_kit/` | 노트북 ↔ Jetson 원격 개발 환경 설정 안내 |
+| `my_project/` | 스마트카 라인/차선 트레이싱, GPIO·카메라 테스트 |
+| `jetsoncode/`, `hello.py` | Jetson 기본 테스트 |
+| `Desktop/`, `Downloads/` | 수업 발표 자료(pptx) |
+| `Pictures/` | 설치·실행 화면 캡처 |
+
+## room_monitor 주요 파일
 | 파일 | 설명 |
 |---|---|
-| `camera_viewer.py` | USB 카메라 뷰어 (cv2.imshow) |
-| `pose_viewer.py` | YOLO11 Pose 실시간 뷰어 + 녹화 |
-| `bench/pose_bench.py` | YOLO pose 모델별 FPS/자원 벤치마크 |
-| `radar_test.py`, `cfg/` | IWR6843ISK 레이더 연결 테스트 / 설정 |
-| `camera_stream.py` | 원본 영상 MJPEG 스트리밍 |
-| `pose_stream.py` | 검출모드 + 데이터 수집 서버 (http://localhost:8080) |
+| `pose_stream.py` + `web/detect.html` | 검출모드·데이터 수집 화면 (http://localhost:8080, `scripts/cam.sh start detect`) |
 | `posture.py` | 1차 자세 판단 규칙 (서기/앉기/쪼그려 앉기/허리 숙이기/눕기) |
-| `collect.py` | 데이터 수집 프로토콜 · 정답 라벨 저장 |
-| `web/detect.html` | 수집 화면 |
-| `scripts/cam.sh` | 스트림 켜기/끄기 (`start detect`로 검출모드) |
-| `constraints.txt` | torch / torchvision / numpy 버전 고정 |
+| `collect.py` | 수집 프로토콜 · 정답 라벨 저장 |
+| `pose_viewer.py`, `camera_viewer.py`, `bench/pose_bench.py` | 팀원 작성: Pose 뷰어·카메라 뷰어·모델 벤치마크 |
+| `models/` | YOLO11 pose 가중치 (n/s/m/l .pt, s .onnx/.engine) |
+| `recordings/` | 녹화별 관절 데이터(`keypoints.jsonl`)·라벨·요약. **영상(mp4)은 개인정보 때문에 올리지 않음** |
 
-올리지 않는 것: 모델 가중치(`models/`), 녹화 영상·관절 데이터(`recordings/`), 로그, 5MB 넘는 파일.
+자동 저장에서 제외: 카메라 영상·사진(얼굴), 숨김 폴더(.ssh 등), 설치 파일, 95MB 넘는 파일.

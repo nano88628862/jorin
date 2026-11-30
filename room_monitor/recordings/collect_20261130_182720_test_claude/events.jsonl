@@ -1,0 +1,3 @@
+{"t": 0.0, "frame": 0, "kind": "prep", "step": 0, "id": "stand_front", "attempt": 1}
+{"t": 7.03, "frame": 169, "kind": "hold", "step": 0, "id": "stand_front", "attempt": 1}
+{"t": 10.536, "frame": 250, "kind": "stop", "why": "중단"}

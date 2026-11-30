@@ -1,0 +1,21 @@
+=== 2026-11-30 17:46:19 start
+streaming /dev/video0 1280x720 on http://127.0.0.1:8080/
+=== 2026-11-30 17:46:51 stop
+=== 2026-11-30 18:14:31 start
+모드: pose_stream.py
+[ WARN:0@2.165] global cap.cpp:215 open VIDEOIO(V4L2): backend is generally available but can't be used to capture by name
+[ WARN:0@2.666] global cap.cpp:215 open VIDEOIO(V4L2): backend is generally available but can't be used to capture by name
+detect mode: models/yolo11s-pose.pt on http://127.0.0.1:8080/
+=== 2026-11-30 18:19:41 stop
+=== 2026-11-30 18:19:41 start
+모드: pose_stream.py
+detect mode: models/yolo11s-pose.pt on http://127.0.0.1:8080/
+=== 2026-11-30 18:21:54 stop
+=== 2026-11-30 18:21:54 start
+모드: pose_stream.py
+detect mode: models/yolo11s-pose.pt on http://127.0.0.1:8080/
+=== 2026-11-30 18:26:32 stop
+=== 2026-11-30 18:26:32 start
+모드: pose_stream.py
+[ WARN:0@2.168] global cap.cpp:215 open VIDEOIO(V4L2): backend is generally available but can't be used to capture by name
+detect+collect mode: models/yolo11s-pose.pt on http://127.0.0.1:8080/

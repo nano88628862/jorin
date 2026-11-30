@@ -1,0 +1,154 @@
+{
+ "subject": "test_claude",
+ "note": "API 시험",
+ "rounds": 1,
+ "started": "2026-11-30 18:26:42",
+ "protocol": [
+  {
+   "id": "stand_front",
+   "label": "STAND",
+   "kind": "static",
+   "name": "서기",
+   "view": "정면",
+   "prep": 7,
+   "hold": 10,
+   "guide": "카메라에서 2~3미터 떨어져, 카메라를 보고 편하게 서세요.",
+   "round": 1
+  },
+  {
+   "id": "stand_side",
+   "label": "STAND",
+   "kind": "static",
+   "name": "서기",
+   "view": "옆면",
+   "prep": 6,
+   "hold": 10,
+   "guide": "옆으로 돌아서, 몸 옆면이 카메라를 향하게 서세요.",
+   "round": 1
+  },
+  {
+   "id": "sit_front",
+   "label": "SIT",
+   "kind": "static",
+   "name": "의자에 앉기",
+   "view": "정면",
+   "prep": 8,
+   "hold": 10,
+   "guide": "의자를 화면 가운데 두고, 카메라를 보고 앉으세요.",
+   "round": 1
+  },
+  {
+   "id": "sit_side",
+   "label": "SIT",
+   "kind": "static",
+   "name": "의자에 앉기",
+   "view": "옆면",
+   "prep": 8,
+   "hold": 10,
+   "guide": "의자를 옆으로 돌려, 옆모습이 보이게 앉으세요.",
+   "round": 1
+  },
+  {
+   "id": "squat_front",
+   "label": "SQUAT",
+   "kind": "static",
+   "name": "쪼그려 앉기",
+   "view": "정면",
+   "prep": 7,
+   "hold": 8,
+   "guide": "일어나서 의자를 치우고, 카메라를 보고 쪼그려 앉으세요.",
+   "round": 1
+  },
+  {
+   "id": "squat_side",
+   "label": "SQUAT",
+   "kind": "static",
+   "name": "쪼그려 앉기",
+   "view": "옆면",
+   "prep": 7,
+   "hold": 8,
+   "guide": "옆으로 돌아서 쪼그려 앉으세요.",
+   "round": 1
+  },
+  {
+   "id": "bend_front",
+   "label": "BEND",
+   "kind": "static",
+   "name": "허리 숙이기",
+   "view": "정면",
+   "prep": 7,
+   "hold": 6,
+   "guide": "무릎을 편 채, 바닥의 물건을 줍듯 허리를 숙이세요.",
+   "round": 1
+  },
+  {
+   "id": "bend_side",
+   "label": "BEND",
+   "kind": "static",
+   "name": "허리 숙이기",
+   "view": "옆면",
+   "prep": 7,
+   "hold": 6,
+   "guide": "옆으로 돌아서, 무릎을 편 채 허리를 숙이세요.",
+   "round": 1
+  },
+  {
+   "id": "lying_side",
+   "label": "LYING",
+   "kind": "static",
+   "name": "눕기",
+   "view": "가로로 나란히",
+   "prep": 10,
+   "hold": 10,
+   "guide": "매트 위에, 몸이 화면 가로 방향이 되도록 천장을 보고 누우세요.",
+   "round": 1
+  },
+  {
+   "id": "lying_toward",
+   "label": "LYING",
+   "kind": "static",
+   "name": "눕기",
+   "view": "머리가 카메라 쪽",
+   "prep": 10,
+   "hold": 10,
+   "guide": "머리가 카메라 쪽을 향하도록 누우세요.",
+   "round": 1
+  },
+  {
+   "id": "recover",
+   "label": "RECOVER",
+   "kind": "action",
+   "name": "정상 복귀",
+   "view": "누운 상태에서",
+   "prep": 6,
+   "hold": 8,
+   "guide": "누운 채로 기다리다가, 시작 신호가 나면 천천히 일어나 서세요.",
+   "round": 1
+  },
+  {
+   "id": "fall",
+   "label": "FALL",
+   "kind": "action",
+   "name": "쓰러짐 재현",
+   "view": "매트 위",
+   "prep": 8,
+   "hold": 12,
+   "guide": "매트 앞에 서세요. 시작 신호가 나면 무릎을 꿇고 매트 위로 옆으로 천천히 쓰러진 뒤, 움직이지 마세요.",
+   "round": 1
+  }
+ ],
+ "model": "models/yolo11s-pose.pt",
+ "imgsz": 640,
+ "conf": 0.5,
+ "thresholds": {
+  "lying_torso": 60,
+  "lying_ar": 1.3,
+  "lying_ar_torso": 40,
+  "bend_torso": 35,
+  "leg_straight": 145,
+  "knee_bent": 115,
+  "thigh_stand": 0.6,
+  "hipank_squat": 0.75,
+  "squat_lean": 12
+ }
+}
