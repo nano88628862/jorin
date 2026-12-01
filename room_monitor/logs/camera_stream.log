@@ -19,3 +19,13 @@ detect mode: models/yolo11s-pose.pt on http://127.0.0.1:8080/
 모드: pose_stream.py
 [ WARN:0@2.168] global cap.cpp:215 open VIDEOIO(V4L2): backend is generally available but can't be used to capture by name
 detect+collect mode: models/yolo11s-pose.pt on http://127.0.0.1:8080/
+=== 2026-12-01 17:43:31 start
+모드: pose_stream.py
+detect+collect mode: models/yolo11s-pose.pt on http://127.0.0.1:8080/
+NvMapMemAllocInternalTagged: 1075072515 error 12
+NvMapMemHandleAlloc: error 0
+NvMapMemAllocInternalTagged: 1075072515 error 12
+NvMapMemHandleAlloc: error 0
+NvMapMemAllocInternalTagged: 1075072515 error 12
+NvMapMemHandleAlloc: error 0
+=== 2026-12-01 17:48:54 stop
