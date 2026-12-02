@@ -1,0 +1,42 @@
+{
+ "scenario": "S1",
+ "name": "일상 활동 (오경고 확인)",
+ "started": "2026-12-02 16:08:18",
+ "duration_s": 59.9,
+ "stopped_early": false,
+ "samples": 600,
+ "server": "ok mode=detect fps=30.2 persons=1 posture=SIT rec=on model=yolo11s-pose.engine fall=FALL",
+ "first_fall_s": 0.0,
+ "contact_mark_s": null,
+ "latency_from_contact_s": null,
+ "max_persons": 1,
+ "camera_lost_samples": 0,
+ "state_sequence": [
+  [
+   0.0,
+   "FALL"
+  ],
+  [
+   1.2,
+   "RECOVERED"
+  ],
+  [
+   6.2,
+   "NORMAL"
+  ]
+ ],
+ "checks": [
+  {
+   "kind": "no_fall",
+   "window": [
+    0,
+    62
+   ],
+   "expect": "60초 동안 '낙상 의심' 없음 (dev: 서기·앉기·줍기 오경고 0, 쪼그려 앉기 1/8)",
+   "ok": false,
+   "detail": "0.0초에 '낙상 의심'"
+  }
+ ],
+ "auto_pass": false,
+ "note": "자동 판정은 서버 상태 기록과 예정 시간 구간 비교. 수행자가 안내와 다르게 움직였다면 영상(run.mp4)을 보고 판단"
+}
