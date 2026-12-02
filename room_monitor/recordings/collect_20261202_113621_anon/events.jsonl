@@ -39,3 +39,74 @@
 {"t": 218.918, "frame": 4820, "kind": "prep", "step": 1, "id": "stand_side", "attempt": 3}
 {"t": 220.085, "frame": 4846, "kind": "skip", "step": 1}
 {"t": 220.085, "frame": 4846, "kind": "prep", "step": 2, "id": "sit_front", "attempt": 3}
+{"t": 220.719, "frame": 4860, "kind": "back", "step": 2}
+{"t": 220.719, "frame": 4860, "kind": "prep", "step": 1, "id": "stand_side", "attempt": 4}
+{"t": 221.205, "frame": 4870, "kind": "back", "step": 1}
+{"t": 221.206, "frame": 4870, "kind": "prep", "step": 0, "id": "stand_front", "attempt": 3}
+{"t": 228.215, "frame": 5024, "kind": "hold", "step": 0, "id": "stand_front", "attempt": 3}
+{"t": 236.336, "frame": 5209, "kind": "pause"}
+{"t": 247.167, "frame": 5444, "kind": "resume"}
+{"t": 249.06, "frame": 5484, "kind": "step_done", "step": 0}
+{"t": 249.06, "frame": 5484, "kind": "prep", "step": 1, "id": "stand_side", "attempt": 5}
+{"t": 252.034, "frame": 5548, "kind": "back", "step": 1}
+{"t": 252.034, "frame": 5548, "kind": "prep", "step": 0, "id": "stand_front", "attempt": 4}
+{"t": 259.061, "frame": 5706, "kind": "hold", "step": 0, "id": "stand_front", "attempt": 4}
+{"t": 269.092, "frame": 5932, "kind": "step_done", "step": 0}
+{"t": 269.092, "frame": 5932, "kind": "prep", "step": 1, "id": "stand_side", "attempt": 6}
+{"t": 275.129, "frame": 6068, "kind": "hold", "step": 1, "id": "stand_side", "attempt": 6}
+{"t": 285.156, "frame": 6296, "kind": "step_done", "step": 1}
+{"t": 285.156, "frame": 6296, "kind": "prep", "step": 2, "id": "sit_front", "attempt": 4}
+{"t": 286.415, "frame": 6324, "kind": "pause"}
+{"t": 293.714, "frame": 6481, "kind": "resume"}
+{"t": 300.501, "frame": 6625, "kind": "hold", "step": 2, "id": "sit_front", "attempt": 4}
+{"t": 310.52, "frame": 6846, "kind": "step_done", "step": 2}
+{"t": 310.52, "frame": 6846, "kind": "prep", "step": 3, "id": "sit_side", "attempt": 3}
+{"t": 316.304, "frame": 6979, "kind": "pause"}
+{"t": 316.335, "frame": 6979, "kind": "back", "step": 3}
+{"t": 316.336, "frame": 6979, "kind": "prep", "step": 2, "id": "sit_front", "attempt": 5}
+{"t": 317.678, "frame": 7009, "kind": "pause"}
+{"t": 326.543, "frame": 7201, "kind": "resume"}
+{"t": 333.205, "frame": 7348, "kind": "hold", "step": 2, "id": "sit_front", "attempt": 5}
+{"t": 343.234, "frame": 7571, "kind": "step_done", "step": 2}
+{"t": 343.235, "frame": 7571, "kind": "prep", "step": 3, "id": "sit_side", "attempt": 4}
+{"t": 351.269, "frame": 7740, "kind": "hold", "step": 3, "id": "sit_side", "attempt": 4}
+{"t": 361.28, "frame": 7964, "kind": "step_done", "step": 3}
+{"t": 361.28, "frame": 7964, "kind": "prep", "step": 4, "id": "squat_front", "attempt": 6}
+{"t": 362.096, "frame": 7983, "kind": "pause"}
+{"t": 379.878, "frame": 8373, "kind": "resume"}
+{"t": 386.062, "frame": 8515, "kind": "hold", "step": 4, "id": "squat_front", "attempt": 6}
+{"t": 394.095, "frame": 8698, "kind": "step_done", "step": 4}
+{"t": 394.095, "frame": 8698, "kind": "prep", "step": 5, "id": "squat_side", "attempt": 1}
+{"t": 394.625, "frame": 8710, "kind": "pause"}
+{"t": 398.945, "frame": 8809, "kind": "resume"}
+{"t": 405.417, "frame": 8955, "kind": "hold", "step": 5, "id": "squat_side", "attempt": 1}
+{"t": 413.452, "frame": 9140, "kind": "step_done", "step": 5}
+{"t": 413.452, "frame": 9140, "kind": "prep", "step": 6, "id": "bend_front", "attempt": 1}
+{"t": 420.485, "frame": 9295, "kind": "hold", "step": 6, "id": "bend_front", "attempt": 1}
+{"t": 426.522, "frame": 9428, "kind": "step_done", "step": 6}
+{"t": 426.522, "frame": 9428, "kind": "prep", "step": 7, "id": "bend_side", "attempt": 1}
+{"t": 427.953, "frame": 9461, "kind": "pause"}
+{"t": 430.835, "frame": 9526, "kind": "resume"}
+{"t": 436.418, "frame": 9650, "kind": "hold", "step": 7, "id": "bend_side", "attempt": 1}
+{"t": 442.433, "frame": 9786, "kind": "step_done", "step": 7}
+{"t": 442.433, "frame": 9786, "kind": "prep", "step": 8, "id": "lying_side", "attempt": 1}
+{"t": 443.027, "frame": 9800, "kind": "pause"}
+{"t": 458.675, "frame": 10142, "kind": "resume"}
+{"t": 468.108, "frame": 10357, "kind": "hold", "step": 8, "id": "lying_side", "attempt": 1}
+{"t": 478.121, "frame": 10578, "kind": "step_done", "step": 8}
+{"t": 478.121, "frame": 10578, "kind": "prep", "step": 9, "id": "lying_toward", "attempt": 1}
+{"t": 488.156, "frame": 10808, "kind": "hold", "step": 9, "id": "lying_toward", "attempt": 1}
+{"t": 498.159, "frame": 11035, "kind": "step_done", "step": 9}
+{"t": 498.159, "frame": 11035, "kind": "prep", "step": 10, "id": "recover", "attempt": 1}
+{"t": 499.236, "frame": 11060, "kind": "pause"}
+{"t": 502.323, "frame": 11130, "kind": "resume"}
+{"t": 505.396, "frame": 11201, "kind": "pause"}
+{"t": 512.423, "frame": 11362, "kind": "resume"}
+{"t": 514.279, "frame": 11404, "kind": "hold", "step": 10, "id": "recover", "attempt": 1}
+{"t": 522.309, "frame": 11582, "kind": "step_done", "step": 10}
+{"t": 522.309, "frame": 11582, "kind": "prep", "step": 11, "id": "fall", "attempt": 1}
+{"t": 523.476, "frame": 11609, "kind": "pause"}
+{"t": 541.205, "frame": 12009, "kind": "resume"}
+{"t": 548.055, "frame": 12159, "kind": "hold", "step": 11, "id": "fall", "attempt": 1}
+{"t": 560.091, "frame": 12435, "kind": "step_done", "step": 11}
+{"t": 560.092, "frame": 12435, "kind": "stop", "why": "완료"}
