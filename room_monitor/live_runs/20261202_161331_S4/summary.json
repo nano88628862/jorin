@@ -1,0 +1,60 @@
+{
+ "scenario": "S4",
+ "name": "일부러 눕기 (오경고 확인)",
+ "started": "2026-12-02 16:13:36",
+ "duration_s": 59.9,
+ "stopped_early": false,
+ "samples": 600,
+ "server": "ok mode=detect fps=31.7 persons=1 posture=STAND rec=on model=yolo11s-pose.engine fall=NORMAL",
+ "first_fall_s": null,
+ "contact_mark_s": null,
+ "latency_from_contact_s": null,
+ "max_persons": 1,
+ "camera_lost_samples": 0,
+ "state_sequence": [
+  [
+   0.0,
+   "NORMAL"
+  ],
+  [
+   15.9,
+   "DESCENT"
+  ],
+  [
+   16.11,
+   "NORMAL"
+  ],
+  [
+   26.9,
+   "LYING_LONG"
+  ],
+  [
+   48.1,
+   "NORMAL"
+  ]
+ ],
+ "checks": [
+  {
+   "kind": "no_fall",
+   "window": [
+    0,
+    62
+   ],
+   "expect": "'낙상 의심' 없음 (dev: 일부러 눕기 오경고 1/6)",
+   "ok": true,
+   "detail": "경고 없음"
+  },
+  {
+   "kind": "state:LYING_LONG",
+   "window": [
+    25,
+    47
+   ],
+   "expect": "10초 넘게 누우면 '누움 지속' 표시",
+   "ok": true,
+   "detail": "26.9초에 'LYING_LONG'"
+  }
+ ],
+ "auto_pass": true,
+ "note": "자동 판정은 서버 상태 기록과 예정 시간 구간 비교. 수행자가 안내와 다르게 움직였다면 영상(run.mp4)을 보고 판단"
+}

@@ -1,0 +1,86 @@
+{
+ "scenario": "S2",
+ "name": "옆으로 쓰러짐 → 정상 복귀",
+ "started": "2026-12-02 16:10:48",
+ "duration_s": 59.9,
+ "stopped_early": false,
+ "samples": 600,
+ "server": "ok mode=detect fps=29.7 persons=1 posture=SIT rec=on model=yolo11s-pose.engine fall=NORMAL",
+ "first_fall_s": 15.6,
+ "contact_mark_s": null,
+ "latency_from_contact_s": null,
+ "max_persons": 1,
+ "camera_lost_samples": 0,
+ "state_sequence": [
+  [
+   0.0,
+   "NORMAL"
+  ],
+  [
+   12.6,
+   "DESCENT"
+  ],
+  [
+   12.8,
+   "NORMAL"
+  ],
+  [
+   13.1,
+   "DESCENT"
+  ],
+  [
+   13.2,
+   "NORMAL"
+  ],
+  [
+   13.6,
+   "DESCENT"
+  ],
+  [
+   15.6,
+   "FALL"
+  ],
+  [
+   49.6,
+   "RECOVERED"
+  ],
+  [
+   54.6,
+   "NORMAL"
+  ]
+ ],
+ "checks": [
+  {
+   "kind": "no_fall",
+   "window": [
+    0,
+    10
+   ],
+   "expect": "처음 10초 경고 없음",
+   "ok": true,
+   "detail": "경고 없음"
+  },
+  {
+   "kind": "fall",
+   "window": [
+    10,
+    26
+   ],
+   "expect": "쓰러짐 시작 후 16초 안에 '낙상 의심' (dev: 옆 8/10 검출)",
+   "ok": true,
+   "detail": "15.6초에 '낙상 의심' (단계 시작 후 5.6초)"
+  },
+  {
+   "kind": "state:RECOVERED",
+   "window": [
+    40,
+    62
+   ],
+   "expect": "일어나 2초 서 있으면 '정상 복귀'",
+   "ok": true,
+   "detail": "49.6초에 'RECOVERED'"
+  }
+ ],
+ "auto_pass": true,
+ "note": "자동 판정은 서버 상태 기록과 예정 시간 구간 비교. 수행자가 안내와 다르게 움직였다면 영상(run.mp4)을 보고 판단"
+}
