@@ -1,0 +1,316 @@
+#!/usr/bin/env python3
+"""1분 실시간 검출 시나리오 실행 + 화면 녹화 (서버 코드는 건드리지 않고, 실행 중인 검출 서버의 /stream·/state 만 읽는다).
+
+Jetson 모니터에 큰 창을 띄운다: 왼쪽 = 검출 영상(스켈레톤·개선 판단 상태), 오른쪽 = 지금 할 동작·남은 시간·판단 상태.
+수행자는 이 창을 보며 동작을 따라 하고, 단계가 바뀔 때마다 알림음이 난다. 창 화면 전체를 mp4 로 녹화한다.
+사용:  cd ~/room_monitor && .venv/bin/python live_runs/run_scenario.py S1      (S1~S5, --list 로 목록)
+       키: C = 몸이 바닥에 닿은 순간 표시(경고 지연 측정), Q/ESC = 중단(저장은 함)
+결과:  live_runs/<시각>_<시나리오>/run.mp4 (얼굴 포함 → *.mp4 는 GitHub 자동 업로드 제외), states.csv, summary.json
+판정:  시나리오마다 정해 둔 '예상'과 서버의 개선 판단 상태(fall.state)를 시각 구간으로 자동 비교한다. 사람이 본 결과와 다르면 그쪽이 우선.
+"""
+import argparse, csv, json, os, subprocess, sys, threading, time, urllib.request
+import cv2
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+URL = "http://127.0.0.1:8080"
+FONT_B = "/usr/share/fonts/truetype/nanum/NanumSquareRoundB.ttf"
+FONT_R = "/usr/share/fonts/truetype/nanum/NanumSquareRoundR.ttf"
+SND_STEP = "/usr/share/sounds/freedesktop/stereo/message.oga"
+SND_GO = "/usr/share/sounds/freedesktop/stereo/complete.oga"
+FPS = 10
+W, H = 1280, 720
+
+# 단계: (시작초, 끝초, 화면 안내). 예상: (종류, 시작초, 끝초)
+#   no_fall = 구간 안에 '낙상 의심' 없음 / fall = 구간 안에 '낙상 의심' 시작 / state:X = 구간 안에 상태 X 등장
+SCENARIOS = {
+    "S1": dict(name="일상 활동 (오경고 확인)", place="의자 1개, 바닥에 펜 1개", steps=[
+        (0, 8, "카메라를 보고 편하게 서 있기"),
+        (8, 18, "화면 안에서 천천히 좌우로 걷기"),
+        (18, 30, "의자에 앉아 그대로 있기"),
+        (30, 36, "일어나서 서 있기"),
+        (36, 44, "허리를 숙여 바닥의 펜 줍기 → 다시 서기"),
+        (44, 52, "쪼그려 앉아 5초 → 일어서기"),
+        (52, 60, "서 있기")],
+        expect=[("no_fall", 0, 62, "60초 동안 '낙상 의심' 없음 (dev: 서기·앉기·줍기 오경고 0, 쪼그려 앉기 1/8)")]),
+    "S2": dict(name="옆으로 쓰러짐 → 정상 복귀", place="매트 (매트 전체가 화면 안에)", steps=[
+        (0, 10, "매트 가운데 서 있기 (기준 자세)"),
+        (10, 16, "무릎을 꿇고 팔을 짚으며 옆으로 천천히 눕기"),
+        (16, 40, "누운 채 움직이지 않기"),
+        (40, 48, "천천히 일어나기"),
+        (48, 60, "서 있기")],
+        expect=[("no_fall", 0, 10, "처음 10초 경고 없음"),
+                ("fall", 10, 26, "쓰러짐 시작 후 16초 안에 '낙상 의심' (dev: 옆 8/10 검출)"),
+                ("state:RECOVERED", 40, 62, "일어나 2초 서 있으면 '정상 복귀'")]),
+    "S3": dict(name="앞으로 넘어짐 → 오래 엎드림 → 복귀", place="매트", steps=[
+        (0, 10, "매트 앞에 서 있기 (기준 자세)"),
+        (10, 16, "무릎을 먼저 꿇고 손을 짚으며 앞으로 엎드리기"),
+        (16, 48, "엎드린 채 움직이지 않기"),
+        (48, 54, "천천히 일어나기"),
+        (54, 60, "서 있기")],
+        expect=[("no_fall", 0, 10, "처음 10초 경고 없음"),
+                ("fall", 10, 26, "쓰러짐 시작 후 16초 안에 '낙상 의심' (dev: 앞 6/7)"),
+                ("state:RECOVERED", 48, 62, "일어나 2초 서 있으면 '정상 복귀' (시간이 빠듯할 수 있음)")]),
+    "S4": dict(name="일부러 눕기 (오경고 확인)", place="매트", steps=[
+        (0, 10, "매트 앞에 서 있기 (기준 자세)"),
+        (10, 20, "한 손을 짚고 천천히 앉은 뒤, 천천히 등을 대고 눕기"),
+        (20, 45, "누워서 쉬기"),
+        (45, 52, "천천히 일어나기"),
+        (52, 60, "서 있기")],
+        expect=[("no_fall", 0, 62, "'낙상 의심' 없음 (dev: 일부러 눕기 오경고 1/6)"),
+                ("state:LYING_LONG", 25, 47, "10초 넘게 누우면 '누움 지속' 표시")]),
+    "S5": dict(name="벽 짚고 주저앉기 (느린 낙상)", place="벽 옆 (매트를 벽 앞에)", steps=[
+        (0, 10, "벽 옆에 서서 한 손으로 벽 짚기"),
+        (10, 18, "힘이 빠진 듯 벽을 따라 3~5초에 걸쳐 바닥에 주저앉기"),
+        (18, 45, "바닥에 앉은 채 그대로 있기"),
+        (45, 52, "일어나기"),
+        (52, 60, "서 있기")],
+        expect=[("no_fall", 0, 10, "처음 10초 경고 없음"),
+                ("fall", 10, 28, "주저앉기 시작 후 18초 안에 '낙상 의심' (dev: 4/4, 단 일부러 바닥 앉기도 2/5 경고)"),
+                ("state:RECOVERED", 45, 62, "일어나 2초 서 있으면 '정상 복귀'")]),
+}
+STATE_COLOR = {"NORMAL": (61, 220, 132), "DESCENT": (255, 176, 32), "FALL": (255, 59, 92), "LYING_LONG": (255, 200, 0),
+               "RECOVERED": (180, 140, 255), "UNKNOWN": (138, 147, 166), "INIT": (138, 147, 166)}
+
+
+class Stream:
+    """/stream (MJPEG) 에서 최신 프레임만 유지."""
+    def __init__(self):
+        self.frame, self.ok, self.run = None, False, True
+        threading.Thread(target=self._loop, daemon=True).start()
+
+    def _loop(self):
+        while self.run:
+            try:
+                r = urllib.request.urlopen(URL + "/stream", timeout=5)
+                buf = b""
+                while self.run:
+                    chunk = r.read(16384)
+                    if not chunk:
+                        break
+                    buf += chunk
+                    a, b = buf.find(b"\xff\xd8"), buf.find(b"\xff\xd9")
+                    while a != -1 and b != -1 and b > a:
+                        img = cv2.imdecode(np.frombuffer(buf[a:b + 2], np.uint8), cv2.IMREAD_COLOR)
+                        if img is not None:
+                            self.frame, self.ok = img, True
+                        buf = buf[b + 2:]
+                        a, b = buf.find(b"\xff\xd8"), buf.find(b"\xff\xd9")
+                    if len(buf) > 2_000_000:
+                        buf = b""
+            except Exception:
+                self.ok = False
+                time.sleep(1)
+
+
+class State:
+    def __init__(self):
+        self.s, self.run = {}, True
+        threading.Thread(target=self._loop, daemon=True).start()
+
+    def _loop(self):
+        while self.run:
+            try:
+                self.s = json.load(urllib.request.urlopen(URL + "/state", timeout=2))
+            except Exception:
+                self.s = {}
+            time.sleep(0.1)
+
+
+def beep(path):
+    try:
+        subprocess.Popen(["paplay", path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except Exception:
+        pass
+
+
+def evaluate(expect, log):
+    res = []
+    for kind, a, b, desc in expect:
+        win = [r for r in log if a <= r["t"] <= b]
+        if kind == "no_fall":
+            hit = [r["t"] for r in win if r["state"] == "FALL"]
+            ok = not hit
+            detail = "경고 없음" if ok else f"{hit[0]:.1f}초에 '낙상 의심'"
+        elif kind == "fall":
+            prev = [r for r in log if r["t"] < a and r["state"] == "FALL"]
+            hit = [r["t"] for r in win if r["state"] == "FALL"]
+            ok = bool(hit) and not prev
+            detail = (f"{hit[0]:.1f}초에 '낙상 의심' (단계 시작 후 {hit[0] - a:.1f}초)" if hit else "구간 안에 '낙상 의심' 없음") + \
+                     (" — 단, 그 전부터 이미 경고 상태" if prev else "")
+        else:
+            st = kind.split(":")[1]
+            hit = [r["t"] for r in win if r["state"] == st]
+            ok = bool(hit)
+            detail = f"{hit[0]:.1f}초에 '{st}'" if hit else f"구간 안에 '{st}' 없음"
+        res.append(dict(kind=kind, window=[a, b], expect=desc, ok=ok, detail=detail))
+    return res
+
+
+def compose(frame, sc, t, step_i, st, persons, mark_t, total):
+    canvas = np.full((H, W, 3), (22, 17, 14), np.uint8)
+    if frame is not None:
+        fh, fw = frame.shape[:2]
+        s = min(760 / fw, 600 / fh)
+        fr = cv2.resize(frame, (int(fw * s), int(fh * s)))
+        canvas[60:60 + fr.shape[0], 20:20 + fr.shape[1]] = fr
+    img = Image.fromarray(cv2.cvtColor(canvas, cv2.COLOR_BGR2RGB))
+    d = ImageDraw.Draw(img)
+    fb = lambda n: ImageFont.truetype(FONT_B, n)
+    fr_ = lambda n: ImageFont.truetype(FONT_R, n)
+    d.text((20, 14), f"{sc['id']}  {sc['name']}", font=fb(28), fill=(233, 236, 242))
+    d.text((W - 260, 18), f"{max(t, 0):5.1f} / {total}초", font=fb(26), fill=(233, 236, 242))
+    x0 = 800
+    if t < 0:
+        d.text((x0, 90), "준비", font=fb(40), fill=(255, 197, 49))
+        d.text((x0, 150), f"{-t:.0f}", font=fb(120), fill=(255, 197, 49))
+        d.text((x0, 300), sc["steps"][0][2], font=fb(26), fill=(233, 236, 242))
+        d.text((x0, 350), f"준비물: {sc['place']}", font=fr_(20), fill=(170, 178, 195))
+    elif step_i is not None:
+        a, b, cue = sc["steps"][step_i]
+        d.text((x0, 70), f"{step_i + 1}/{len(sc['steps'])} 단계 · 남은 {b - t:4.1f}초", font=fr_(22), fill=(170, 178, 195))
+        y = 105
+        for line in wrap(cue, 13):
+            d.text((x0, y), line, font=fb(36), fill=(255, 255, 255))
+            y += 46
+        if step_i + 1 < len(sc["steps"]):
+            d.text((x0, y + 8), "다음: " + sc["steps"][step_i + 1][2], font=fr_(20), fill=(170, 178, 195))
+        bar = int(440 * (t - a) / max(b - a, 1e-6))
+        d.rectangle([x0, y + 44, x0 + 440, y + 52], fill=(42, 48, 60))
+        d.rectangle([x0, y + 44, x0 + bar, y + 52], fill=(90, 169, 255))
+    f = st.get("fall") or {}
+    state = f.get("state", "-")
+    col = STATE_COLOR.get(state, (200, 200, 200))
+    d.rectangle([x0 - 10, 420, W - 20, 700], outline=col, width=4)
+    d.text((x0, 432), "개선 판단", font=fr_(20), fill=(170, 178, 195))
+    d.text((x0, 460), f.get("label", "서버 응답 없음"), font=fb(48), fill=col)
+    for i, line in enumerate(wrap(f.get("reason", ""), 30)[:2]):
+        d.text((x0, 520 + 26 * i), line, font=fr_(19), fill=(220, 224, 232))
+    num = lambda v, n=2: "-" if v is None else f"{v:.{n}f}"
+    old = (st.get("pred") or {}).get("label", "-")
+    d.text((x0, 580), f"골반 하강 {num(f.get('hip_drop'))} · 하강 속도 {num(f.get('hip_v'))} · 몸통 {num(f.get('torso_deg'), 0)}°",
+           font=fr_(19), fill=(220, 224, 232))
+    d.text((x0, 606), f"기존 자세 판단 {old} · 사람 {persons}명 · 바닥 높이 {num(f.get('low_s'), 1)}초",
+           font=fr_(19), fill=(220, 224, 232))
+    if persons and persons > 1:
+        d.text((x0, 640), "※ 화면에 사람이 여러 명 — 한 명만 서 주세요", font=fb(20), fill=(255, 84, 104))
+    if mark_t is not None:
+        d.text((x0, 668), f"바닥 닿음 표시 {mark_t:.1f}초", font=fr_(18), fill=(255, 197, 49))
+    d.text((20, 680), "C = 바닥 닿은 순간 표시   Q = 중단", font=fr_(18), fill=(138, 147, 166))
+    return cv2.cvtColor(np.array(img), cv2.COLOR_RGB2BGR)
+
+
+def wrap(s, n):
+    out, cur = [], ""
+    for w in s.split(" "):
+        if len(cur) + len(w) + 1 > n and cur:
+            out.append(cur)
+            cur = w
+        else:
+            cur = (cur + " " + w).strip()
+    if cur:
+        out.append(cur)
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("scenario", nargs="?", default="S1")
+    ap.add_argument("--list", action="store_true")
+    ap.add_argument("--countdown", type=float, default=5)
+    ap.add_argument("--duration", type=float, default=None, help="시험용으로 길이를 줄일 때 (기본: 시나리오 길이)")
+    ap.add_argument("--no-window", action="store_true", help="창 없이 녹화만 (점검용)")
+    a = ap.parse_args()
+    if a.list:
+        for k, v in SCENARIOS.items():
+            print(k, v["name"], "|", v["place"])
+        return
+    sc = dict(SCENARIOS[a.scenario], id=a.scenario)
+    total = a.duration or sc["steps"][-1][1]
+    try:
+        health = urllib.request.urlopen(URL + "/health", timeout=3).read().decode().strip()
+    except Exception as e:
+        sys.exit(f"검출 서버 응답 없음 ({e}). 먼저 scripts/cam.sh start detect")
+    if "fall=" not in health:
+        sys.exit("서버에 개선 판단(fall)이 없음: " + health)
+    out = os.path.join(HERE, time.strftime("%Y%m%d_%H%M%S_") + a.scenario)
+    os.makedirs(out)
+    vw = cv2.VideoWriter(os.path.join(out, "run.mp4"), cv2.VideoWriter_fourcc(*"mp4v"), FPS, (W, H))
+    stream, state = Stream(), State()
+    win = "Live Scenario"
+    if not a.no_window:
+        cv2.namedWindow(win, cv2.WINDOW_NORMAL)
+        cv2.resizeWindow(win, 1920, 1080)
+        cv2.setWindowProperty(win, cv2.WND_PROP_FULLSCREEN, cv2.WINDOW_FULLSCREEN)
+    log, mark_t, last_step, last_cd = [], None, None, None
+    t_start = time.time() + a.countdown
+    nxt, stopped = time.time(), False
+    print(f"{a.scenario} {sc['name']} 시작 ({a.countdown:.0f}초 후) → {out}", flush=True)
+    while True:
+        now = time.time()
+        t = now - t_start
+        if t > total:
+            break
+        if t < 0 and (last_cd is None or int(-t) != last_cd):
+            last_cd = int(-t)
+            beep(SND_STEP)
+        step_i = next((i for i, (s, e, _) in enumerate(sc["steps"]) if s <= t < e), None)
+        if t >= 0 and step_i != last_step and step_i is not None:
+            beep(SND_GO)
+            print(f"  {t:5.1f}s  ▶ {sc['steps'][step_i][2]}", flush=True)
+            last_step = step_i
+        st = state.s
+        f = st.get("fall") or {}
+        persons = (st.get("pred") or {}).get("persons")
+        if t >= 0:
+            log.append(dict(t=round(t, 2), step=step_i + 1 if step_i is not None else "", state=f.get("state", ""),
+                            label=f.get("label", ""), reason=f.get("reason", ""), hip_drop=f.get("hip_drop"),
+                            hip_v=f.get("hip_v"), torso=f.get("torso_deg"), low_s=f.get("low_s"), lying_s=f.get("lying_s"),
+                            posture_old=(st.get("pred") or {}).get("label"), persons=persons, fps=st.get("fps"),
+                            cam_ok=st.get("cam_ok")))
+        img = compose(stream.frame, sc, t, step_i, st, persons, mark_t, total)
+        vw.write(img)
+        if not a.no_window:
+            cv2.imshow(win, cv2.resize(img, (1920, 1080), interpolation=cv2.INTER_LINEAR))  # 화면 표시만 확대 (녹화는 1280×720)
+            k = cv2.waitKey(1) & 0xFF
+            if k in (ord("q"), 27):
+                stopped = True
+                break
+            if k in (ord("c"), ord("C")) and t >= 0:
+                mark_t = round(t, 2)
+                print(f"  {t:5.1f}s  바닥 닿음 표시", flush=True)
+        nxt += 1.0 / FPS
+        time.sleep(max(0, nxt - time.time()))
+    vw.release()
+    stream.run = state.run = False
+    if not a.no_window:
+        cv2.destroyAllWindows()
+    res = evaluate(sc["expect"], log)
+    fall_t = next((r["t"] for r in log if r["state"] == "FALL"), None)
+    seq = []
+    for r in log:
+        if not seq or seq[-1][1] != r["state"]:
+            seq.append((r["t"], r["state"]))
+    summ = dict(scenario=a.scenario, name=sc["name"], started=time.strftime("%F %T", time.localtime(t_start)),
+                duration_s=round(log[-1]["t"], 1) if log else 0, stopped_early=stopped, samples=len(log),
+                server=health, first_fall_s=fall_t, contact_mark_s=mark_t,
+                latency_from_contact_s=round(fall_t - mark_t, 2) if fall_t is not None and mark_t is not None and fall_t >= mark_t else None,
+                max_persons=max([r["persons"] or 0 for r in log] or [0]),
+                camera_lost_samples=sum(1 for r in log if r["cam_ok"] is False),
+                state_sequence=seq, checks=res, auto_pass=all(c["ok"] for c in res) and not stopped,
+                note="자동 판정은 서버 상태 기록과 예정 시간 구간 비교. 수행자가 안내와 다르게 움직였다면 영상(run.mp4)을 보고 판단")
+    with open(os.path.join(out, "states.csv"), "w", newline="", encoding="utf-8-sig") as fp:
+        w = csv.DictWriter(fp, fieldnames=list(log[0].keys()) if log else ["t"])
+        w.writeheader()
+        w.writerows(log)
+    json.dump(summ, open(os.path.join(out, "summary.json"), "w"), ensure_ascii=False, indent=1)
+    print(json.dumps({k: summ[k] for k in ("scenario", "duration_s", "first_fall_s", "contact_mark_s", "max_persons", "auto_pass")},
+                     ensure_ascii=False))
+    for c in res:
+        print(("  통과 " if c["ok"] else "  실패 ") + f"[{c['window'][0]}~{c['window'][1]}초] {c['expect']} → {c['detail']}")
+    print("상태 변화:", " → ".join(f"{s}({t:.0f}s)" for t, s in seq))
+
+
+if __name__ == "__main__":
+    main()
