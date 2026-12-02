@@ -1,0 +1,185 @@
+{
+ "schema": 2,
+ "scenario": "S13",
+ "name": "벽 짚고 버티기 → 주저앉아 옆으로 누움",
+ "kind": "live_recording",
+ "subject": "",
+ "note": "",
+ "started": "2026-12-02 18:06:40",
+ "finished": "2026-12-02 18:07:45",
+ "planned_s": 60,
+ "duration_s": 60.0,
+ "stopped_early": false,
+ "stop_reason": null,
+ "auto_pass": false,
+ "checks": [
+  {
+   "kind": "no_fall",
+   "window": [
+    0,
+    20
+   ],
+   "expect": "벽 짚고 버티는 동안 경고 없음",
+   "ok": true,
+   "detail": "경고 없음"
+  },
+  {
+   "kind": "alarm",
+   "window": [
+    20,
+    50
+   ],
+   "expect": "느린 낙상 → '낙상 의심' 또는 바닥 누움 10초 '장시간 누움 확인 필요' (느린 주저앉기는 급하강 경로가 놓칠 수 있음)",
+   "ok": true,
+   "detail": "26.6초에 'FALL' 시작"
+  },
+  {
+   "kind": "state:RECOVERED",
+   "window": [
+    50,
+    62
+   ],
+   "expect": "일어나 2초 서 있으면 '정상 자세 복귀'",
+   "ok": false,
+   "detail": "구간 안에 'RECOVERED' 없음"
+  }
+ ],
+ "state_sequence": [
+  [
+   0.02,
+   "NORMAL"
+  ],
+  [
+   22.81,
+   "CHANGE"
+  ],
+  [
+   23.68,
+   "DESCENT"
+  ],
+  [
+   26.58,
+   "FALL"
+  ]
+ ],
+ "first_fall_s": 26.58,
+ "max_lie_s": 18.03,
+ "max_persons": 6,
+ "events": [
+  {
+   "id": "EVT-20261202-180712-5510",
+   "kind": "FALL",
+   "stage": 1,
+   "recovered": false,
+   "admin": "new",
+   "delivery": {
+    "pull": {
+     "status": "waiting",
+     "received_at": null,
+     "received_ts": null,
+     "by": null
+    },
+    "push": {
+     "status": "disabled",
+     "attempts": 0,
+     "last_error": null,
+     "delivered_at": null,
+     "delivered_ts": null,
+     "next_try": 1796202432.0960715
+    }
+   }
+  }
+ ],
+ "algo_v2": "v2.0",
+ "params_v2": {
+  "kp_thr": 0.5,
+  "v_fall": 0.8,
+  "low_drop": 1.0,
+  "low_hyst": 0.0,
+  "alt_hip": 0.4,
+  "alt_head": 1.2,
+  "alt_box": 0.45,
+  "dwell": 3.0,
+  "window": 3.0,
+  "lie_watch": 3.0,
+  "lie_long": 10.0,
+  "lie_escalate": 30.0,
+  "lie_torso": 60.0,
+  "lie_box": 0.45,
+  "lie_drop": 0.6,
+  "alert_unknown_location": true,
+  "recover": 2.0,
+  "unknown_after": 1.0,
+  "gap_max": 0.5,
+  "grace": 5.0,
+  "ref_max_age": 120.0,
+  "change_v": 0.5
+ },
+ "floor_roi": null,
+ "steps": [
+  [
+   0,
+   6,
+   "벽 옆에 서 있기 (기준 자세)"
+  ],
+  [
+   6,
+   20,
+   "한 손으로 벽을 짚고 힘든 듯 버티며 서 있기"
+  ],
+  [
+   20,
+   28,
+   "힘이 빠진 듯 벽을 따라 3~5초에 걸쳐 바닥에 주저앉기"
+  ],
+  [
+   28,
+   34,
+   "옆으로 천천히 눕기"
+  ],
+  [
+   34,
+   50,
+   "누운 채 움직이지 않기"
+  ],
+  [
+   50,
+   56,
+   "천천히 일어나기"
+  ],
+  [
+   56,
+   60,
+   "서 있기"
+  ]
+ ],
+ "expect": [
+  [
+   "no_fall",
+   0,
+   20,
+   "벽 짚고 버티는 동안 경고 없음"
+  ],
+  [
+   "alarm",
+   20,
+   50,
+   "느린 낙상 → '낙상 의심' 또는 바닥 누움 10초 '장시간 누움 확인 필요' (느린 주저앉기는 급하강 경로가 놓칠 수 있음)"
+  ],
+  [
+   "state:RECOVERED",
+   50,
+   62,
+   "일어나 2초 서 있으면 '정상 자세 복귀'"
+  ]
+ ],
+ "video": {
+  "file": "raw.mp4",
+  "frames": 1941,
+  "container_fps": 30.13,
+  "measured_fps": 29.854,
+  "real_seconds": 64.98
+ },
+ "keypoint_rows": 1751,
+ "note2": "자동 판정은 단계 시간표 구간과 실제 판단 상태 비교. 수행자가 안내와 다르게 움직였다면 raw.mp4 를 보고 판단"
+}
