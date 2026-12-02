@@ -9,6 +9,9 @@ YOLO Pose → 1차 자세 판단(posture.py) → 수집 세션 기록(collect.py
 엔드포인트: / (화면), /review, /state (JSON), /stream (미리보기 MJPEG), /snapshot.jpg, /health,
            GET  /api/catalog, /api/progress?split=, /api/sessions, /api/session?dir=, /frame.jpg?dir=&v=
            POST /api/{start,pause,resume,redo,back,skip,stop,mark,flag,targets,annotate}
+2026-12-02 추가: /live (기존 자세·개선 낙상 판단·비교·실시간 테스트 화면), GET /api/test/{catalog,history},
+           POST /api/test/{start,mark,stop,cancel}. 개선 판단은 fall_detector.py, 테스트 기록은 live_test.py.
+           기존 자세 판단·데이터 수집 기록 형식은 바꾸지 않았다.
 """
 import argparse, glob, json, os, threading, time, urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -16,6 +19,7 @@ import cv2
 import numpy as np
 from ultralytics import YOLO
 import posture, collect, scenarios
+import fall_detector, live_test   # 개선 낙상 판단(상태 머신) + 실시간 테스트 기록 (2026-12-02 추가)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REC = os.path.join(HERE, "recordings")
@@ -131,6 +135,8 @@ class Detector:
         self.jpg, self.seq, self.fps, self.infer_ms = None, 0, 0.0, 0.0
         self.smooth, self.last_enc = posture.Smoother(10), 0.0
         self.prev_hip = None
+        self.fall = fall_detector.FallDetector()   # 개선 판단 (기존 판단과 별개로 매 프레임 같이 계산)
+        self.fall_out = {"state": "INIT", "label": fall_detector.label_ko("INIT"), "reason": "시작 중", "cam_lost": False}
         self.state = {"label": "NONE", "raw": "NONE", "why": "starting", "feat": {}, "framing": None, "persons": 0}
         self.cond = threading.Condition()
         threading.Thread(target=self._loop, daemon=True).start()
@@ -143,6 +149,8 @@ class Detector:
             self.sess.camera(cam_ok)
             if not cam_ok:
                 self.state = dict(self.state, why="camera lost")
+                self.fall_out = dict(self.fall_out, cam_lost=True, reason="카메라 끊김 (재연결 시도 중)")
+                lt.feed(time.time(), self.fall_out, cam_ok=False)
                 continue
             r = self.model.predict(f, imgsz=a.imgsz, conf=a.conf, device=0, verbose=False)[0]
             now = time.time()
@@ -183,6 +191,16 @@ class Detector:
                           "hip_vn": hip_vn,
                           "feat": {k: (round(v, 2) if isinstance(v, float) else v) for k, v in feat.items()}}
 
+            # ---- 개선 판단 (fall_detector): 기존 판단 결과(raw)를 자세 입력으로 그대로 사용
+            if main is not None:
+                fo = self.fall.update(cap_ts, persons[main]["kpts"], persons[main]["box"], raw)
+            else:
+                fo = self.fall.update(cap_ts, None, None, None)
+            self.fall_out = {k: (round(v, 3) if isinstance(v, float) else v) for k, v in fo.items()}
+            self.fall_out.update(label=fall_detector.label_ko(fo["state"]), cam_lost=False,
+                                 ref_ok=self.fall.ref is not None)
+            lt.feed(cap_ts, fo)
+
             self.sess.record(persons, main, raw, fr, dict(
                 cam_seq=seq, cap_ts=cap_ts, pred_smooth=label, feat=self.state["feat"], hip=hip, hip_v=hip_v,
                 hip_vn=hip_vn, kp_valid=kp_valid, cam_ok=True, infer_ms=round(self.infer_ms, 1)))
@@ -196,6 +214,12 @@ class Detector:
                 cv2.rectangle(out, (b[0], b[1]), (b[2], b[3]), (0, 220, 255), 3)
             if self.sess.active:
                 cv2.circle(out, (out.shape[1] - 24, 24), 10, (0, 0, 255), -1)
+            fs = self.fall_out.get("state", "")
+            col = {"FALL": (40, 40, 255), "DESCENT": (0, 165, 255), "LYING_LONG": (0, 200, 255),
+                   "RECOVERED": (255, 140, 180)}.get(fs, (200, 200, 200))
+            cv2.rectangle(out, (0, out.shape[0] - 34), (out.shape[1], out.shape[0]), (0, 0, 0), -1)
+            cv2.putText(out, f"improved: {fs}  posture: {raw}", (8, out.shape[0] - 10),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.8, col, 2)
             if a.stream_width and out.shape[1] > a.stream_width:
                 out = cv2.resize(out, (a.stream_width, out.shape[0] * a.stream_width // out.shape[1]),
                                  interpolation=cv2.INTER_AREA)
@@ -408,18 +432,25 @@ class H(BaseHTTPRequestHandler):
             self._page("detect.html")
         elif p == "/review":
             self._page("review.html")
+        elif p == "/live":
+            self._page("live.html")
+        elif p == "/api/test/catalog":
+            self._json({"tests": live_test.TESTS, "params": det.fall.p, "states": fall_detector.STATES})
+        elif p == "/api/test/history":
+            self._json({"rows": live_test.history(int(q.get("n", "30")))})
         elif p == "/state":
             self._json({"fps": round(det.fps, 1), "infer_ms": round(det.infer_ms), "cam_ok": time.time() - g.last_ok < 2,
                         "cam_fps": round(g.fps, 1), "cam_reconnects": g.reconnects,
                         "model": {"path": model_path, "engine": model_path.endswith(".engine"), "tried": model_tried},
                         "radar": RADAR, "pred": det.state, "labels": dict(posture.LABEL_KO, **scenarios.POSTURES),
-                        "session": sess.snapshot()})
+                        "session": sess.snapshot(), "fall": det.fall_out, "fall_params": det.fall.p,
+                        "live_test": lt.snapshot()})
         elif p == "/health":
             alive = time.time() - g.last_ok < 2 and det.jpg is not None
             self._send(200 if alive else 503, "text/plain",
                        f"{'ok' if alive else 'stale'} mode=detect fps={det.fps:.1f} persons={det.state['persons']} "
                        f"posture={det.state['label']} rec={'on' if sess.active else 'off'} "
-                       f"model={os.path.basename(model_path)}\n".encode())
+                       f"model={os.path.basename(model_path)} fall={det.fall_out.get('state')}\n".encode())
         elif p == "/api/catalog":
             self._json({"catalog": scenarios.catalog(), "categories": scenarios.CATEGORIES, "views": collect.VIEWS,
                         "splits": collect.SPLITS, "postures": scenarios.POSTURES, "targets": collect.load_targets()})
@@ -495,6 +526,14 @@ class H(BaseHTTPRequestHandler):
                 self._json({"ok": False, "msg": "숫자를 입력하세요"}, 400)
         elif p == "/api/annotate":
             self._json(save_annotation(body))
+        elif p == "/api/test/start":
+            self._json(lt.start(str(body.get("test", "")), body.get("tester", ""), body.get("note", "")))
+        elif p == "/api/test/mark":
+            self._json(lt.mark_contact())
+        elif p == "/api/test/stop":
+            self._json(lt.stop(body.get("user_result", ""), body.get("user_note", "")))
+        elif p == "/api/test/cancel":
+            self._json(lt.cancel())
         else:
             self._json({"ok": False, "msg": "not found"}, 404)
 
@@ -511,6 +550,7 @@ except OSError as e:
 srv.daemon_threads = True
 model, model_path, model_tried = load_model()
 sess = collect.Session(REC)
+lt = live_test.LiveTest()
 g = Grabber(on_frame=sess.on_cam_frame)
 det = Detector(g, sess, model, model_path)
 print(f"detect+collect mode: {model_path} on http://{a.host}:{a.port}/", flush=True)

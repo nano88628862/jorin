@@ -1,0 +1,24 @@
+{
+ "frames": 62416,
+ "judgeable_pct": 86.99211740579338,
+ "NORMAL_pct": 63.9211099718021,
+ "DESCENT_pct": 4.575749807741604,
+ "FALL_pct": 18.322225070494746,
+ "LYING_LONG_pct": 0.17303255575493462,
+ "RECOVERED_pct": 0.0,
+ "UNKNOWN_pct": 0.4902589079723148,
+ "INIT_pct": 12.517623686234298,
+ "core_valid_pct": 98.84805178159446,
+ "all17_valid_pct": 34.30210202512176,
+ "continuous_judgeable_pct": 98.01012560881826,
+ "continuous_INIT_pct": 0.3797103306844399,
+ "continuous_UNKNOWN_pct": 1.6101640604973084,
+ "continuous_detect": {
+  "tp": 30,
+  "fn": 14,
+  "fp": 5,
+  "tn": 96,
+  "recall": 0.6818181818181818,
+  "fpr": 0.04950495049504951
+ }
+}

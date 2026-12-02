@@ -1,0 +1,8 @@
+﻿fold,value,train_macro_f1_tuned,test_macro_f1_base,test_macro_f1_tuned,test_acc_base,test_acc_tuned,changed
+기본값 재현 일치율,1.0,,,,,,
+A,,0.6856,0.577,0.6602,0.6197,0.768,"{""lying_ar"": 1.0, ""bend_torso"": 45, ""knee_bent"": 135, ""thigh_stand"": 0.55, ""hipank_squat"": 0.6}"
+B,,0.706,0.621,0.5897,0.7432,0.7234,"{""lying_torso"": 65, ""lying_ar"": 1.0, ""lying_ar_torso"": 30, ""bend_torso"": 45, ""knee_bent"": 125, ""thigh_stand"": 0.55, ""hipank_squat"": 1.0}"
+C,,0.7037,0.5477,0.5976,0.6591,0.7479,"{""lying_ar"": 1.0, ""lying_ar_torso"": 30, ""bend_torso"": 45, ""knee_bent"": 135, ""thigh_stand"": 0.55, ""hipank_squat"": 0.6}"
+D,,0.6675,0.7445,0.6203,0.7719,0.7921,"{""lying_torso"": 55, ""lying_ar"": 1.0, ""lying_ar_torso"": 30, ""bend_torso"": 45, ""leg_straight"": 155, ""knee_bent"": 135, ""thigh_stand"": 0.5, ""hipank_squat"": 1.0}"
+합계(4겹),,,0.6217,0.6405,0.6924,0.7584,
+전체 dev 로 선정한 값,,0.6848,,,,,"{""lying_ar"": 1.0, ""lying_ar_torso"": 30, ""bend_torso"": 45, ""knee_bent"": 135, ""thigh_stand"": 0.55, ""hipank_squat"": 0.6}"

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # room_monitor 카메라 스트림 제어: start [detect] | stop | restart [detect] | status | log
+# 모델 선택: CAM_MODEL=models/yolo11s-pose.pt scripts/cam.sh restart detect  (기본은 .engine 우선, 실패 시 .pt)
 # start detect → pose_stream.py (YOLO Pose 검출모드), 그냥 start → camera_stream.py (원본 영상)
 # 중복 실행 방지: pid 파일 + 포트 점유 + /dev/video0 사용자 확인
 set -u
@@ -28,7 +29,9 @@ start() {
   echo "=== $(date '+%F %T') start" >> "$LOG"
   local app=camera_stream.py; [ "${MODE:-}" = detect ] && app=pose_stream.py
   echo "모드: $app" >> "$LOG"
-  setsid nohup .venv/bin/python -u "$app" --dev "$DEV" --port "$PORT" >> "$LOG" 2>&1 < /dev/null &
+  # CAM_MODEL=models/yolo11s-pose.pt 처럼 지정하면 검출모드 모델 선택 (기본 auto: .engine 시험 → 실패 시 .pt 복구)
+  local extra=(); [ "$app" = pose_stream.py ] && [ -n "${CAM_MODEL:-}" ] && extra=(--model "$CAM_MODEL")
+  setsid nohup .venv/bin/python -u "$app" --dev "$DEV" --port "$PORT" "${extra[@]}" >> "$LOG" 2>&1 < /dev/null &
   echo $! > "$PIDF"
   for _ in $(seq 1 60); do
     sleep 0.5

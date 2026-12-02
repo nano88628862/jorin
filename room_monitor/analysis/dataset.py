@@ -320,7 +320,7 @@ def build_takes(sessions, subjects=None, verbose=True):
                      infer_ms=fr["infer_ms"][idx], nperson=fr["nperson"][idx], full=fr["full"][idx],
                      kconf=fr["kpts"][idx, :, 2], kvalid=v[idx], kpts=fr["kpts"][idx], box=fr["box"][idx], frames_total=len(fr["ts"]))
             for name in ("torso_deg", "knee", "knee_l", "knee_r", "box_ar", "box_cx", "box_cy", "box_h",
-                         "box_bottom", "hip_y", "head_y", "torso_len", "core_ok", "legs_ok", "person", "nvalid"):
+                         "box_bottom", "hip_x", "hip_y", "head_y", "torso_len", "core_ok", "legs_ok", "person", "nvalid"):
                 T[name] = f[name][idx]
             takes.append(T)
         if verbose:
