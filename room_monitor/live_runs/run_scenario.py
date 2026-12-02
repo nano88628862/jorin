@@ -278,6 +278,73 @@ def wrap(s, n):
     return out
 
 
+def follow():
+    """GUI 녹화(/api/rec/start)용 안내 창: 서버의 녹화 진행 상태를 그대로 따라가며 처음 S1~S5 때와 같은 전체 화면을 띄운다.
+    녹화·저장은 서버(scenario_rec.py)가 한다. 이 창은 보여 주기만 한다. Q/ESC = 녹화 중지(서버에 요청), C = 바닥 닿음 표시 없음(서버 기록 사용)."""
+    stream, state = Stream(), State()
+    win = "Live Scenario"
+    cv2.namedWindow(win, cv2.WINDOW_NORMAL)
+    cv2.resizeWindow(win, 1920, 1080)
+    cv2.setWindowProperty(win, cv2.WND_PROP_FULLSCREEN, cv2.WINDOW_FULLSCREEN)
+    last_key, idle_since, last_cd = None, None, None
+    while True:
+        try:
+            rec = json.load(urllib.request.urlopen(URL + "/api/rec/state", timeout=2))
+        except Exception:
+            rec = {}
+        st = state.s
+        persons = (st.get("pred") or {}).get("persons")
+        if rec.get("active"):
+            idle_since = None
+            sc = dict(SCENARIOS[rec["id"]], id=rec["id"])
+            t = float(rec.get("t", 0))
+            step_i = next((i for i, (a, b, _) in enumerate(sc["steps"]) if a <= t < b), None)
+            key = (rec["id"], step_i if t >= 0 else "cd")
+            if key != last_key:
+                beep(SND_GO if t >= 0 else SND_STEP)
+                last_key = key
+            if t < 0 and int(-t) != last_cd:
+                last_cd = int(-t)
+                beep(SND_STEP)
+            img = compose(stream.frame, sc, t, step_i, st, persons, None, sc["steps"][-1][1])
+            if rec.get("paused"):
+                cv2.putText(img, "PAUSED", (900, 380), cv2.FONT_HERSHEY_SIMPLEX, 1.5, (0, 200, 255), 3)
+        else:
+            idle_since = idle_since or time.time()
+            q = rec.get("queue") or []
+            img = np.full((H, W, 3), (22, 17, 14), np.uint8)
+            pil = Image.fromarray(cv2.cvtColor(img, cv2.COLOR_BGR2RGB))
+            d = ImageDraw.Draw(pil)
+            last = rec.get("last") or {}
+            if q:
+                d.text((60, 200), f"다음 시나리오 {q[0]} 준비", font=ImageFont.truetype(FONT_B, 56), fill=(255, 197, 49))
+                d.text((60, 300), SCENARIOS.get(q[0], {}).get("name", ""), font=ImageFont.truetype(FONT_B, 40), fill=(233, 236, 242))
+                d.text((60, 370), "첫 단계는 서 있기입니다. 자리를 잡아 주세요.", font=ImageFont.truetype(FONT_R, 30), fill=(170, 178, 195))
+            else:
+                d.text((60, 200), "녹화 끝 — 저장됨", font=ImageFont.truetype(FONT_B, 56), fill=(61, 220, 132))
+            if last:
+                d.text((60, 470), f"{last.get('scenario')} 자동 판정: {'통과' if last.get('auto_pass') else '실패'}"
+                       + (" (중단)" if last.get("stopped_early") else ""), font=ImageFont.truetype(FONT_B, 34),
+                       fill=(61, 220, 132) if last.get("auto_pass") else (255, 84, 104))
+                for i, c in enumerate((last.get("checks") or [])[:5]):
+                    d.text((60, 530 + 36 * i), ("✓ " if c["ok"] else "✗ ") + c["detail"][:70], font=ImageFont.truetype(FONT_R, 24),
+                           fill=(220, 224, 232))
+            img = cv2.cvtColor(np.array(pil), cv2.COLOR_RGB2BGR)
+            if not q and time.time() - idle_since > 6:
+                break
+        cv2.imshow(win, cv2.resize(img, (1920, 1080), interpolation=cv2.INTER_LINEAR))
+        k = cv2.waitKey(1) & 0xFF
+        if k in (ord("q"), 27):
+            try:
+                urllib.request.urlopen(urllib.request.Request(URL + "/api/rec/stop", data=b"{}", method="POST",
+                                                              headers={"Content-Type": "application/json"}), timeout=2)
+            except Exception:
+                pass
+        time.sleep(0.1)
+    stream.run = state.run = False
+    cv2.destroyAllWindows()
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("scenario", nargs="?", default="S1")
@@ -285,7 +352,10 @@ def main():
     ap.add_argument("--countdown", type=float, default=5)
     ap.add_argument("--duration", type=float, default=None, help="시험용으로 길이를 줄일 때 (기본: 시나리오 길이)")
     ap.add_argument("--no-window", action="store_true", help="창 없이 녹화만 (점검용)")
+    ap.add_argument("--follow", action="store_true", help="GUI 녹화(서버) 진행을 따라가는 안내 창만 띄움 (녹화는 서버가 함)")
     a = ap.parse_args()
+    if a.follow:
+        return follow()
     if a.list:
         for k, v in SCENARIOS.items():
             print(k, v["name"], "|", v["place"])

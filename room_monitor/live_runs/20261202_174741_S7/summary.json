@@ -1,0 +1,124 @@
+{
+ "schema": 2,
+ "scenario": "S7",
+ "name": "의자에서 바닥으로 · 일어서다 주저앉기",
+ "kind": "live_recording",
+ "subject": "",
+ "note": "",
+ "started": "2026-12-02 17:47:41",
+ "finished": "2026-12-02 17:47:45",
+ "planned_s": 60,
+ "duration_s": 0.0,
+ "stopped_early": true,
+ "stop_reason": "사용자 중지",
+ "auto_pass": false,
+ "checks": [],
+ "state_sequence": [],
+ "first_fall_s": null,
+ "max_lie_s": 0,
+ "max_persons": 0,
+ "events": [],
+ "algo_v2": "v2.0",
+ "params_v2": {
+  "kp_thr": 0.5,
+  "v_fall": 0.8,
+  "low_drop": 1.0,
+  "low_hyst": 0.0,
+  "alt_hip": 0.4,
+  "alt_head": 1.2,
+  "alt_box": 0.45,
+  "dwell": 3.0,
+  "window": 3.0,
+  "lie_watch": 3.0,
+  "lie_long": 10.0,
+  "lie_escalate": 30.0,
+  "lie_torso": 60.0,
+  "lie_box": 0.45,
+  "lie_drop": 0.6,
+  "alert_unknown_location": true,
+  "recover": 2.0,
+  "unknown_after": 1.0,
+  "gap_max": 0.5,
+  "grace": 5.0,
+  "ref_max_age": 120.0,
+  "change_v": 0.5
+ },
+ "floor_roi": null,
+ "steps": [
+  [
+   0,
+   6,
+   "의자 옆에 서 있기 (기준 자세)"
+  ],
+  [
+   6,
+   12,
+   "의자에 앉아 있기"
+  ],
+  [
+   12,
+   18,
+   "몸이 옆으로 기울며 의자에서 매트로 미끄러져 눕기"
+  ],
+  [
+   18,
+   28,
+   "누운 채 움직이지 않기"
+  ],
+  [
+   28,
+   36,
+   "일어나서 의자에 다시 앉기"
+  ],
+  [
+   36,
+   44,
+   "일어서다 힘이 빠진 듯 바닥(매트)에 주저앉기"
+  ],
+  [
+   44,
+   54,
+   "바닥에 앉은 채 그대로 있기"
+  ],
+  [
+   54,
+   60,
+   "일어나서 서 있기"
+  ]
+ ],
+ "expect": [
+  [
+   "no_fall",
+   0,
+   12,
+   "앉기까지 경고 없음"
+  ],
+  [
+   "fall",
+   12,
+   30,
+   "의자에서 바닥으로 → '낙상 의심' (개발 데이터 5/6)"
+  ],
+  [
+   "fall",
+   36,
+   56,
+   "일어서다 주저앉기 → 새 '낙상 의심' (개발 데이터 3/5, 놓칠 수 있음)"
+  ],
+  [
+   "state:RECOVERED",
+   54,
+   62,
+   "일어나 2초 서 있으면 '정상 자세 복귀'"
+  ]
+ ],
+ "video": {
+  "file": "raw.mp4",
+  "frames": 98,
+  "container_fps": 30.32,
+  "measured_fps": 29.985,
+  "real_seconds": 3.23
+ },
+ "keypoint_rows": 87,
+ "note2": "자동 판정은 단계 시간표 구간과 실제 판단 상태 비교. 수행자가 안내와 다르게 움직였다면 raw.mp4 를 보고 판단"
+}

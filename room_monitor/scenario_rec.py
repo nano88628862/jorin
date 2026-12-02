@@ -9,7 +9,7 @@
   states.csv       0.1초 간격 판단 요약 / summary.json  자동 판정(예상 vs 실제), 사건, 알고리즘 버전·임계값 / meta.json
 판정은 live_runs/run_scenario.py 의 evaluate() 와 같은 규칙. 사람이 실제로 수행한 녹화만 '실제 시험'이다.
 """
-import csv, glob, json, os, sys, threading, time
+import csv, glob, json, os, subprocess, sys, threading, time
 import cv2
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -30,9 +30,22 @@ class Recorder:
         self.cur = None
         self.queue, self.seq_ids = [], None
         self.last_result = None
+        self.follower = None       # Jetson 모니터 안내 창 프로세스 (run_scenario.py --follow)
+
+    def show_window(self):
+        """처음 S1~S5 때와 같은 전체 화면 안내 창을 Jetson 모니터(DISPLAY :0)에 띄운다 (이미 떠 있으면 그대로)."""
+        if self.follower and self.follower.poll() is None:
+            return True
+        try:
+            env = dict(os.environ, DISPLAY=os.environ.get("DISPLAY") or ":0")
+            self.follower = subprocess.Popen([sys.executable, os.path.join(RUNS, "run_scenario.py"), "--follow"], cwd=ROOT, env=env,
+                                             stdout=subprocess.DEVNULL, stderr=open(os.path.join(RUNS, "follow_window.log"), "a"))
+            return True
+        except Exception:
+            return False
 
     # ------------------------------------------------------------------ 제어
-    def start(self, sid, subject="", note=""):
+    def start(self, sid, subject="", note="", window=True):
         with self.lock:
             if self.cur:
                 return {"ok": False, "msg": "녹화 중입니다. 중지 후 시작하세요."}
@@ -49,7 +62,8 @@ class Recorder:
                             first_ts=None, last_ts=None, stop_reason=None, roi=self.roi_fn(), params=dict(self.params_fn()))
             self.cur["fcsv"].write("vframe,cam_seq,cap_ts\n")
             self.em.context = {"scenario": sid, "drill": True, "subject": self.cur["subject"]}
-            return {"ok": True, "dir": os.path.basename(d)}
+            win = self.show_window() if window else False
+            return {"ok": True, "dir": os.path.basename(d), "window": win}
 
     def pause(self, on):
         with self.lock:

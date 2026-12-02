@@ -1,0 +1,11 @@
+{
+ "schema": 2,
+ "subject": "",
+ "note": "GUI 안내창 첫 시험",
+ "scenario": "S1",
+ "started": "2026-12-02 17:47:20",
+ "plan": "scenario",
+ "split": "dev",
+ "view": "정면",
+ "kind": "live_recording"
+}
