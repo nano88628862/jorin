@@ -121,6 +121,9 @@ class LiveTest:
             auto_res = "성공" if not alarm else "실패(오경고)"
         else:
             auto_res = "성공" if c["recover_t"] is not None else "실패(복귀 미표시)"
+        judged_pct = 100 * c["judged"] / max(c["frames"], 1)
+        if judged_pct < 50 and not alarm:
+            auto_res = "판정 불가(판단 가능 프레임 %.0f%% — 서 있는 기준 자세 없음 또는 관절 미검출)" % judged_pct
         lat_contact = round(c["alarm_t"] - c["contact_t"], 2) if alarm and c["contact_t"] else None
         rec = dict(id=c["id"], test=c["test"], name=c["name"], expect=c["expect"], tester=c["tester"], note=c["note"],
                    started=c["started"], duration_s=round(now - c["t0"], 2), alarm=alarm,

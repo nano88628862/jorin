@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>실시간 낙상 판단</title>
+<style>
+:root{
+  --bg:#0e1116; --card:#161a22; --card2:#1c212b; --line:#2a303c; --text:#e9ecf2; --muted:#8a93a6;
+  --ok:#3ddc84; --warn:#ffb020; --bad:#ff5468; --acc:#5aa9ff; --rec:#b48cff;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);
+  font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--acc)}
+.wrap{max-width:1500px;margin:0 auto;padding:16px}
+header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+header h1{font-size:20px;margin:0;font-weight:700}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;background:var(--card2);
+  border:1px solid var(--line);font-size:13px;color:var(--muted);white-space:nowrap}
+.pill b{color:var(--text)}
+.spacer{flex:1}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.tab{padding:9px 14px;border-radius:10px;background:var(--card);border:1px solid var(--line);cursor:pointer;font-weight:600;color:var(--muted)}
+.tab.on{background:var(--acc);border-color:var(--acc);color:#06121f}
+a.tab{text-decoration:none}
+.grid{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:16px}
+@media (max-width:1000px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.card h2{margin:0 0 10px;font-size:13px;font-weight:600;color:var(--muted)}
+.preview{position:relative;border-radius:12px;overflow:hidden;background:#000;aspect-ratio:4/3}
+.preview img{width:100%;height:100%;object-fit:contain;display:block}
+.banner{margin-top:12px;padding:16px;border-radius:14px;background:var(--card2);border:2px solid var(--line)}
+.banner .big{font-size:clamp(28px,3.6vw,46px);font-weight:900;letter-spacing:-1px}
+.banner .why{font-size:14px;color:#cfd6e4;margin-top:6px;line-height:1.5}
+.banner.FALL{background:#3a0f18;border-color:var(--bad)} .banner.FALL .big{color:#ff8396}
+.banner.DESCENT{background:#33260a;border-color:var(--warn)} .banner.DESCENT .big{color:#ffd17a}
+.banner.LYING_LONG{background:#2e2408;border-color:#e6b422} .banner.LYING_LONG .big{color:#ffe08a}
+.banner.RECOVERED{background:#22183a;border-color:var(--rec)} .banner.RECOVERED .big{color:#d8c4ff}
+.banner.NORMAL .big{color:var(--ok)}
+.banner.UNKNOWN .big,.banner.INIT .big{color:var(--muted)}
+.blink{animation:blink 1s infinite} @keyframes blink{50%{opacity:.45}}
+.states{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.st{padding:6px 10px;border-radius:8px;font-size:13px;font-weight:600;background:var(--card2);border:1px solid var(--line);color:var(--muted)}
+.st.on{color:#0b0e14;background:var(--text)}
+.st.off{opacity:.55;text-decoration:line-through}
+.kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:12px}
+.kv div{background:var(--card2);border-radius:10px;padding:9px 11px}
+.kv small{display:block;color:var(--muted);font-size:12px}
+.kv b{font-size:19px;font-variant-numeric:tabular-nums}
+.note{font-size:12px;color:var(--muted);line-height:1.6;margin-top:10px}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cmp .box{background:var(--card2);border-radius:12px;padding:12px}
+.cmp .box .big{font-size:30px;font-weight:800}
+select,input,textarea{background:var(--card2);border:1px solid var(--line);border-radius:9px;padding:8px 10px;width:100%}
+textarea{min-height:56px}
+label{font-size:12px;color:var(--muted);display:block;margin:8px 0 4px}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.btn{padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card2);cursor:pointer;font-weight:700}
+.btn.p{background:var(--acc);border-color:var(--acc);color:#06121f}
+.btn.r{background:var(--bad);border-color:var(--bad);color:#fff}
+.btn.y{background:var(--warn);border-color:var(--warn);color:#1a1200}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{padding:6px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600}
+.ok{color:var(--ok)} .bad{color:var(--bad)}
+.tl{font-family:ui-monospace,monospace;font-size:12px;color:#cfd6e4;max-height:180px;overflow:auto;background:var(--card2);border-radius:10px;padding:8px;margin-top:10px}
+.hide{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>실시간 낙상 판단</h1>
+    <span class="pill">카메라 <b id="cam">-</b></span>
+    <span class="pill">검출 <b id="fps">-</b> fps</span>
+    <span class="pill">추론 <b id="inf">-</b> ms</span>
+    <span class="pill">모델 <b id="model">-</b></span>
+    <span class="pill">사람 <b id="persons">-</b></span>
+    <span class="pill" id="recpill">촬영 <b id="rec">-</b></span>
+    <span class="spacer"></span>
+    <label style="margin:0;display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" id="beep" style="width:auto"> 경고음</label>
+  </header>
+  <div class="tabs">
+    <button class="tab" data-mode="old">기존 자세 검출</button>
+    <button class="tab" data-mode="new">개선 낙상 판단</button>
+    <button class="tab" data-mode="cmp">기존·개선 비교</button>
+    <button class="tab" data-mode="test">실시간 테스트</button>
+    <a class="tab" href="/">데이터 수집 (기존 화면)</a>
+  </div>
+  <div class="grid">
+    <div class="card">
+      <h2>카메라 · 관절 (하단 글자: improved = 개선 판단 상태, posture = 기존 자세 판단)</h2>
+      <div class="preview"><img id="img" src="/stream" alt="stream"></div>
+      <div class="note" id="camnote"></div>
+    </div>
+    <div>
+      <!-- 기존 자세 -->
+      <div class="card mode old cmp">
+        <h2>기존 자세 검출 (posture.py, 단일 프레임 규칙 + 10프레임 다수결)</h2>
+        <div class="banner"><div class="big" id="oldlab">-</div><div class="why" id="oldwhy">-</div></div>
+        <div class="kv" id="oldfeat"></div>
+      </div>
+      <!-- 개선 -->
+      <div class="card mode new cmp test" style="margin-top:16px">
+        <h2>개선 낙상 판단 (fall_detector.py, 시간 기반 상태 머신)</h2>
+        <div class="banner" id="nb"><div class="big" id="newlab">-</div><div class="why" id="newwhy">-</div></div>
+        <div class="states" id="states"></div>
+        <div class="kv">
+          <div><small>현재 자세 (기존 판단)</small><b id="k_post">-</b></div>
+          <div><small>몸통 기울기</small><b id="k_torso">-</b></div>
+          <div><small>골반 하강 속도 (몸통길이/초)</small><b id="k_v">-</b></div>
+          <div><small>골반 하강량 (몸통길이)</small><b id="k_drop">-</b></div>
+          <div><small>무릎 각도</small><b id="k_knee">-</b></div>
+          <div><small>바닥 높이 지속</small><b id="k_low">-</b></div>
+          <div><small>누운 자세 지속</small><b id="k_lie">-</b></div>
+          <div><small>서 있는 기준 자세</small><b id="k_ref">-</b></div>
+        </div>
+        <div class="note" id="params"></div>
+      </div>
+      <!-- 실시간 테스트 -->
+      <div class="card mode test" style="margin-top:16px">
+        <h2>실시간 테스트 (결과: live_tests/live_tests.jsonl)</h2>
+        <label>테스트 항목</label><select id="t_sel"></select>
+        <div class="note" id="t_info"></div>
+        <div class="row" style="display:grid;grid-template-columns:1fr 2fr;gap:8px">
+          <div><label>시험자 ID (실명 대신 기호 권장)</label><input id="t_who" placeholder="예: T1"></div>
+          <div><label>조건 메모 (거리·방향·조명 등)</label><input id="t_note" placeholder="예: 정면 3m, 매트 중앙"></div>
+        </div>
+        <div class="btns">
+          <button class="btn p" id="b_start">시작</button>
+          <button class="btn y" id="b_mark" disabled>바닥 닿음 표시 (C)</button>
+          <button class="btn r" id="b_stop" disabled>종료·저장</button>
+          <button class="btn" id="b_cancel" disabled>취소(저장 안 함)</button>
+        </div>
+        <div class="row" style="display:grid;grid-template-columns:1fr 2fr;gap:8px">
+          <div><label>내가 본 실제 결과 (선택)</label>
+            <select id="t_user"><option value="">(자동 판정만)</option><option>동작 정상 수행</option><option>동작 잘못 수행(무효)</option><option>판단 애매</option></select></div>
+          <div><label>관찰 메모</label><input id="t_unote" placeholder="예: 매트 끝에 걸쳐 누움"></div>
+        </div>
+        <div id="t_live" class="tl hide"></div>
+        <h2 style="margin-top:16px">최근 테스트 결과</h2>
+        <div style="overflow:auto"><table><thead><tr><th>시각</th><th>항목</th><th>예상</th><th>경고</th><th>지연(바닥 닿음→경고)</th><th>자동 판정</th><th>사용자</th></tr></thead><tbody id="hist"></tbody></table></div>
+      </div>
+      <div class="card mode new cmp" style="margin-top:16px">
+        <h2>근거와 한계 (중간 분석, 개발 데이터 · 외형 그룹 4명 교차검증)</h2>
+        <div class="note">
+          · 낙상 의심 = 골반이 빠르게 내려간 뒤(급하강) 2초 이상 바닥 높이에 머무름. 교차검증 검출 32/44, 오경고 5/101 (최종 성능 아님).<br>
+          · 뒤로 넘어지며 카메라 쪽으로 세로로 눕는 경우 검출 0/4 — 미검출 가능성이 높음.<br>
+          · 일부러 바닥에 앉기·빠르게 눕기는 낙상과 비슷하게 보여 오경고가 날 수 있음(바닥 앉기 2/5).<br>
+          · 불안정 행동(비틀거림 등)은 정상 걷기와 비교한 데이터가 없어 판단하지 않음.<br>
+          · 확률·신뢰도 수치는 검증되지 않아 표시하지 않음.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const STATES = ["NORMAL","DESCENT","FALL","LYING_LONG","RECOVERED","UNKNOWN","INIT"];
+const KO = {NORMAL:"정상 활동",DESCENT:"급하강 감지 (확인 중)",FALL:"낙상 의심",LYING_LONG:"누움 지속",RECOVERED:"정상 복귀",UNKNOWN:"판단 불가",INIT:"기준 자세 대기"};
+let MODE = (()=>{try{return localStorage.getItem('live_mode')||'new'}catch(e){return 'new'}})();
+let TESTS = [], prevState = null, actx = null;
+function setMode(m){
+  MODE = m; try{localStorage.setItem('live_mode', m)}catch(e){}
+  document.querySelectorAll('.tab[data-mode]').forEach(b=>b.classList.toggle('on', b.dataset.mode===m));
+  document.querySelectorAll('.mode').forEach(el=>el.classList.toggle('hide', !el.classList.contains(m)));
+}
+document.querySelectorAll('.tab[data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
+const st = $('#states');
+STATES.forEach(s=>{const e=document.createElement('span');e.className='st';e.id='st_'+s;e.textContent=KO[s];st.appendChild(e)});
+const u = document.createElement('span'); u.className='st off'; u.textContent='불안정 행동 의심 (판단 안 함 · 근거 데이터 없음)'; st.appendChild(u);
+const f1 = (v,d=1)=> (v===null||v===undefined) ? '-' : Number(v).toFixed(d);
+function beep(){ if(!$('#beep').checked) return; try{actx=actx||new AudioContext();const o=actx.createOscillator();o.frequency.value=880;o.connect(actx.destination);o.start();setTimeout(()=>o.stop(),400)}catch(e){} }
+async function post(p, body){ const r = await fetch(p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})}); return r.json(); }
+
+async function loadCatalog(){
+  const c = await (await fetch('/api/test/catalog')).json();
+  TESTS = c.tests;
+  $('#t_sel').innerHTML = TESTS.map(t=>`<option value="${t.id}">${t.name} — 예상: ${t.expect==='FALL'?'낙상 의심 경고':t.expect==='RECOVER'?'정상 복귀 표시':'경고 없음'}</option>`).join('');
+  const p = c.params;
+  $('#params').textContent = `현재 기준값: 급하강 ≥ ${p.v_fall} 몸통길이/초, 바닥 높이 = 골반 하강 ≥ ${p.low_drop} 몸통길이, 유지 ≥ ${p.dwell}초 (간격 ${p.window}초), 누움 지속 ${p.lying_long}초, 복귀 = 서기 ${p.recover}초, 관절 신뢰도 ≥ ${p.kp_thr}`;
+  showInfo();
+}
+function showInfo(){ const t = TESTS.find(x=>x.id===$('#t_sel').value); if(!t) return;
+  $('#t_info').innerHTML = `<b>방법</b>: ${t.how}<br><b>개발 데이터 근거</b>: ${t.dev}<br>낙상 모사는 반드시 매트 위에서 무릎·손을 먼저 짚고 천천히.`; }
+$('#t_sel').onchange = showInfo;
+$('#b_start').onclick = async ()=>{ const r = await post('/api/test/start',{test:$('#t_sel').value, tester:$('#t_who').value, note:$('#t_note').value}); if(!r.ok) alert(r.msg); };
+$('#b_mark').onclick = ()=>post('/api/test/mark');
+$('#b_stop').onclick = async ()=>{ const r = await post('/api/test/stop',{user_result:$('#t_user').value, user_note:$('#t_unote').value});
+  if(r.ok){ const x=r.result; alert(`저장됨: ${x.name}\n자동 판정: ${x.auto_result}\n경고: ${x.alarm?('있음 (시작 후 '+x.alarm_s_from_start+'초)'):'없음'}`+(x.latency_s_from_contact!=null?`\n바닥 닿음 → 경고: ${x.latency_s_from_contact}초`:'')); loadHist(); } else alert(r.msg); };
+$('#b_cancel').onclick = ()=>post('/api/test/cancel');
+document.addEventListener('keydown', e=>{ if((e.key==='c'||e.key==='C') && MODE==='test' && !$('#b_mark').disabled && document.activeElement.tagName!=='INPUT') post('/api/test/mark'); });
+
+async function loadHist(){
+  const h = await (await fetch('/api/test/history?n=20')).json();
+  $('#hist').innerHTML = h.rows.map(r=>`<tr><td>${r.started.slice(11)}</td><td>${r.name}</td><td>${r.expect==='FALL'?'경고':r.expect==='RECOVER'?'복귀':'없음'}</td>
+    <td>${r.alarm?('있음 '+r.alarm_s_from_start+'초'):'없음'}</td><td>${r.latency_s_from_contact!=null?r.latency_s_from_contact+'초':'-'}</td>
+    <td class="${r.auto_result.startsWith('성공')?'ok':'bad'}">${r.auto_result}</td><td>${r.user_result||''} ${r.user_note||''}</td></tr>`).join('') || '<tr><td colspan=7>아직 없음</td></tr>';
+}
+
+async function tick(){
+  let s;
+  try{ s = await (await fetch('/state',{cache:'no-store'})).json(); }catch(e){ $('#cam').textContent='서버 연결 끊김'; return; }
+  $('#cam').textContent = s.cam_ok ? `정상 ${s.cam_fps}fps` : '끊김';
+  $('#cam').style.color = s.cam_ok ? '' : 'var(--bad)';
+  $('#camnote').textContent = s.cam_ok ? '' : '카메라 신호 없음 — 서버가 3초마다 재연결을 시도합니다. USB 연결을 확인하세요.';
+  $('#fps').textContent = s.fps; $('#inf').textContent = s.infer_ms;
+  $('#model').textContent = (s.model.path||'').split('/').pop() + (s.model.engine?' (TensorRT)':' (PyTorch)');
+  $('#persons').textContent = s.pred.persons;
+  $('#rec').textContent = s.session && s.session.active ? '촬영 중' : '꺼짐';
+  // 기존
+  const lab = s.labels[s.pred.label] || s.pred.label;
+  $('#oldlab').textContent = lab; $('#oldwhy').textContent = `현재 프레임: ${s.pred.raw} — ${s.pred.why}`;
+  const fe = s.pred.feat || {};
+  $('#oldfeat').innerHTML = [['몸통 기울기',fe.torso_deg,'°'],['무릎 각도',fe.knee_deg,'°'],['허벅지 비율',fe.thigh_r,''],['골반-발목 비율',fe.hipank_r,''],['박스 가로/세로',fe.box_ar,'']]
+    .map(([k,v,u])=>`<div><small>${k}</small><b>${v===undefined||v===null?'-':v+u}</b></div>`).join('');
+  // 개선
+  const F = s.fall || {}; const S = F.cam_lost ? 'UNKNOWN' : (F.state||'INIT');
+  $('#nb').className = 'banner ' + S + (S==='FALL'?' blink':'');
+  $('#newlab').textContent = F.cam_lost ? '판단 불가 (카메라 끊김)' : (KO[S]||S);
+  $('#newwhy').textContent = F.reason || '';
+  STATES.forEach(x=>$('#st_'+x).classList.toggle('on', x===S));
+  $('#k_post').textContent = s.labels[F.posture] || F.posture || '-';
+  $('#k_torso').textContent = F.torso_deg!=null ? f1(F.torso_deg,0)+'°' : '-';
+  $('#k_v').textContent = f1(F.hip_v,2); $('#k_drop').textContent = f1(F.hip_drop,2);
+  $('#k_knee').textContent = F.knee_deg!=null ? f1(F.knee_deg,0)+'°' : '-';
+  $('#k_low').textContent = f1(F.low_s,1)+'초'; $('#k_lie').textContent = f1(F.lying_s,1)+'초';
+  $('#k_ref').textContent = F.ref_ok ? '있음' : '없음 (서 있는 모습 필요)';
+  if(S==='FALL' && prevState!=='FALL') beep();
+  prevState = S;
+  // 테스트
+  const L = s.live_test || {};
+  $('#b_start').disabled = !!L.active; $('#b_mark').disabled = !L.active; $('#b_stop').disabled = !L.active; $('#b_cancel').disabled = !L.active;
+  $('#t_live').classList.toggle('hide', !L.active);
+  if(L.active){
+    $('#t_live').innerHTML = `<b>${L.name}</b> 진행 ${L.elapsed}초 · 경고 ${L.alarm_s!=null?L.alarm_s+'초':'없음'} · 바닥 닿음 ${L.contact_s!=null?L.contact_s+'초':'미표시'}<br>` +
+      L.timeline.map(x=>`${String(x[0]).padStart(6)}s  ${KO[x[1]]||x[1]}  ${x[2]||''}`).join('<br>');
+  }
+}
+setMode(MODE); loadCatalog(); loadHist();
+setInterval(tick, 300); setInterval(loadHist, 5000);
+</script>
+</body>
+</html>

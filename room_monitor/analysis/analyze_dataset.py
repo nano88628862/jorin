@@ -395,7 +395,7 @@ def plot_fall_vs_normal(rows, fname):
     for ax in axs:
         ax.grid(alpha=0.3)
         ax.legend(fontsize=8)
-    fig.suptitle("낙상 모사 vs 정상 행동: 시도 단위 특징값 비교 (피험자 1명, 개발 데이터)", fontsize=12)
+    fig.suptitle("낙상 모사 vs 정상 행동: 시도 단위 특징값 비교 (외형 그룹 4명 · 개발 데이터 · ID는 모두 P01로 저장됨)", fontsize=12)
     fig.tight_layout()
     fig.savefig(os.path.join(PLOTS, fname), dpi=90)
     plt.close(fig)
@@ -508,12 +508,12 @@ def frame_sheets(takes, rows_by_key):
                 continue
             t = T["t"]
             fm = final_mask(T)
-            picks = [("시작", np.where(nonprep)[0][0])]
+            picks = [("start", np.where(nonprep)[0][0])]
             if r.get("t_peak") not in ("", None):
-                picks.append(("최대하강", int(np.argmin(np.abs(t - r["t_peak"])))))
+                picks.append(("peak", int(np.argmin(np.abs(t - r["t_peak"])))))
             if fm.any():
                 fi = np.where(fm)[0]
-                picks.append(("마지막구간", fi[len(fi) * 2 // 3]))
+                picks.append(("final", fi[len(fi) * 2 // 3]))
             row = []
             for lab, i in picks:
                 vf = int(T["vframe"][i])

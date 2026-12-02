@@ -1,10 +1,10 @@
 {
- "seconds": 51.3,
- "replay_s": 9.7,
- "grid_s": 13.8,
+ "seconds": 51.4,
+ "replay_s": 9.8,
+ "grid_s": 13.9,
  "posture_s": 3.8,
- "ml_s": 12.2,
- "cpu_s": 52.0,
- "max_rss_mb": 291,
+ "ml_s": 12.4,
+ "cpu_s": 52.5,
+ "max_rss_mb": 289,
  "combos": 1260
 }
