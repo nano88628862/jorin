@@ -149,6 +149,7 @@ th{color:var(--muted);font-weight:600}
           <div><small>박스 높이 / 서 있을 때</small><b id="k_box">-</b></div>
           <div><small>무릎 각도</small><b id="k_knee">-</b></div>
           <div><small>위치 판단</small><b id="k_loc" style="font-size:14px">-</b></div>
+          <div><small>RF 창 판단 (확률 아님)</small><b id="k_rf" style="font-size:14px">-</b></div>
         </div>
         <div class="note" id="params"></div>
       </div>
@@ -188,7 +189,7 @@ th{color:var(--muted);font-weight:600}
           <button class="btn" id="rc_resume">재개</button><button class="btn" id="rc_restart">처음부터</button>
           <button class="btn" id="rc_stop">중지·저장</button>
         </div>
-        <div class="btns"><button class="btn p" id="rc_seq">전체 순차 녹화 (S1~S14)</button>
+        <div class="btns"><button class="btn p" id="rc_seq">전체 순차 녹화 (S1~S14, S5b·S7b)</button>
           <label style="margin:0;display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" id="rc_voice" style="width:auto"> 단계 음성 안내(이 브라우저)</label></div>
         <div class="note">시작하면 5초 카운트다운 뒤 단계 안내가 나옵니다. 처음엔 반드시 서 있는 모습을 보여 주세요(기준 자세). 낙상 모사는 매트 위에서 무릎·손을 먼저 짚고 천천히.
           순차 녹화는 시나리오 사이에 10초 쉬는 시간이 있습니다. 녹화 중 관제센터로 가는 사건에는 시나리오 번호가 붙습니다(실제 카메라 감지).</div>
@@ -367,6 +368,7 @@ async function tick(){
   $('#k_v').textContent = f1(F.hip_v,2); $('#k_drop').textContent = f1(F.hip_drop,2); $('#k_head').textContent = f1(F.head_drop,2);
   $('#k_box').textContent = f1(F.box_ratio,2); $('#k_knee').textContent = F.knee_deg!=null ? f1(F.knee_deg,0)+'°' : '-';
   $('#k_loc').textContent = F.location || (F.ref_ok?'-':'기준 자세 없음');
+  $('#k_rf').textContent = (s.rf&&s.rf.enabled) ? ((F.rf||{}).label||'-') + ` · ${(s.rf.combine||{}).mode}` : '미사용 (v2 만)';
   // 비교
   $('#c_old').textContent = lab; $('#c_oldw').textContent = s.pred.why||'';
   const V1 = s.fall_v1||{}; $('#c_v1').textContent = V1.label||'-'; $('#c_v1w').textContent = V1.reason||'';
@@ -398,7 +400,7 @@ $('#rc_start').onclick = async()=>{ const r=await post('/api/rec/start',{id:RSEL
 $('#rc_pause').onclick = ()=>post('/api/rec/pause',{on:true}); $('#rc_resume').onclick = ()=>post('/api/rec/pause',{on:false});
 $('#rc_restart').onclick = async()=>{ const r=await post('/api/rec/restart'); if(!r.ok) alert(r.msg); };
 $('#rc_stop').onclick = ()=>post('/api/rec/stop');
-$('#rc_seq').onclick = async()=>{ if(!confirm('S1~S14 를 10초 간격으로 차례로 녹화합니다 (약 16분). 시작할까요?')) return;
+$('#rc_seq').onclick = async()=>{ if(!confirm('S1~S14·S5b·S7b 16개를 10초 간격으로 차례로 녹화합니다 (약 18분 30초). 시작할까요?')) return;
   const r=await post('/api/rec/sequence',{ids:RC.map(s=>s.id), subject:$('#rc_who').value, note:$('#rc_note').value, gap:10}); if(!r.ok) alert(r.msg); };
 function say(t){ if(!$('#rc_voice').checked || !t) return; try{ const u=new SpeechSynthesisUtterance(t); u.lang='ko-KR'; speechSynthesis.cancel(); speechSynthesis.speak(u);}catch(e){} }
 async function loadRuns(){ const r = await (await fetch('/api/rec/runs?n=30')).json();

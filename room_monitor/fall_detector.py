@@ -25,6 +25,10 @@ import math
 from collections import deque
 
 import posture
+try:
+    import fall_rf
+except Exception:   # RF 모듈이 없어도 v2 상태 머신은 동작
+    fall_rf = None
 
 VERSION = "v2.0"
 DEFAULTS = dict(
@@ -90,9 +94,11 @@ def in_poly(x, y, poly):
 
 
 class FallDetector:
-    def __init__(self, roi=None, **params):
+    def __init__(self, roi=None, rf=None, combine=None, **params):
         self.p = dict(DEFAULTS, **params)
         self.roi = roi  # [[x,y],...] 영상 좌표 (640×480 기준) 또는 None
+        # 실시간 Random Forest (fall_rf.py, 선택). combine: {"mode": rescue|filter|both, theta, dwell, rv, theta_f}
+        self.rf, self.combine = rf, dict(combine or {})
         self.reset()
 
     def set_params(self, **kw):
@@ -120,6 +126,8 @@ class FallDetector:
         self.incident_seq = 0
         self.change_until = 0.0
         self.last = {}
+        self.win = fall_rf.Window() if (fall_rf and self.rf) else None
+        self.nwin, self.rf_vote, self.rf_pos_since = 0, float("nan"), None
 
     def edit_boundary(self):
         """편집 영상 경계(저장 데이터 재생): 경계를 넘는 속도·바닥 높이·누움 시간 계산을 끊는다.
@@ -129,6 +137,9 @@ class FallDetector:
         self.in_low, self.low_start, self.low_s = False, None, 0.0
         self.lie_s, self.lie_off_t, self.upright_s = 0.0, None, 0.0
         self.last_t, self.missing_since, self.change_until = None, None, 0.0
+        if self.win:
+            self.win.reset()
+        self.rf_pos_since = None
 
     # ------------------------------------------------------------------ 사건
     def _open(self, kind, t, reason, stage=1):
@@ -275,14 +286,39 @@ class FallDetector:
                      txt=f"바닥 누움 {p['lie_watch']}/{p['lie_long']}/{p['lie_escalate']}초"),
         )
         out["criteria"] = crit
+        # ---------------- 실시간 RF (최근 창 특징, 3프레임마다 판단) — 오프라인 학습(analysis/train_rf.py)과 같은 순서·간격
+        rf_ok_filter, rf_rescue = True, False
+        if self.win is not None and (hip_drop is not None or torso is not None):
+            x = self.win.update(t, out, kpts, box)
+            if self.nwin % 3 == 0:
+                self.rf_vote = self.rf.vote(x)
+            self.nwin += 1
+            cb = self.combine
+            v = self.rf_vote
+            fallish = v == v and v >= cb.get("theta", 0.5)
+            out["rf"] = dict(label="낙상형" if (v == v and v >= 0.5) else "정상형", mode=cb.get("mode"),
+                             version=(getattr(self.rf, "meta", {}) or {}).get("version"))
+            if cb.get("mode") in ("filter", "both"):
+                rf_ok_filter = v == v and v >= cb.get("theta_f", 0.5)
+            if cb.get("mode") in ("rescue", "both"):
+                if fallish:
+                    self.rf_pos_since = t if self.rf_pos_since is None else self.rf_pos_since
+                    rv = cb.get("rv", 0.0)
+                    rf_rescue = (t - self.rf_pos_since >= cb.get("dwell", 2.0)) and (rv == 0 or (x[7] == x[7] and x[7] >= rv))
+                elif v == v:
+                    self.rf_pos_since = None
+            crit["rf"] = dict(ok=bool(fallish), txt=f"RF 창 판단: {out['rf']['label']} (결합 {cb.get('mode')}, 확률 아님)")
         # ---------------- 사건·상태
         if self._active() and self.upright_s >= p["recover"]:
             self.incident.update(recovered=True, recovered_t=t)
             self._set("RECOVERED", t, f"서기 자세 {self.upright_s:.1f}초 유지 → 정상 자세 복귀 (사건 기록은 유지, 처리 완료는 관제센터)")
             self.last_descent, self.lie_s = None, 0.0
             return self._finish(out)
-        if descent_ok and self.low_s >= p["dwell"]:
-            self._open("FALL", t, f"급하강 {self.peak_v:.2f}몸통/초(≥{p['v_fall']}) 후 바닥 높이(골반 하강 {hip_drop:.2f}) {self.low_s:.1f}초 유지")
+        if descent_ok and self.low_s >= p["dwell"] and rf_ok_filter:
+            self._open("FALL", t, f"급하강 {self.peak_v:.2f}몸통/초(≥{p['v_fall']}) 후 바닥 높이(골반 하강 {hip_drop:.2f}) {self.low_s:.1f}초 유지"
+                       + (" · RF 동의" if self.win is not None and self.combine.get("mode") in ("filter", "both") else ""))
+        elif rf_rescue:
+            self._open("FALL", t, f"RF 창 판단 '낙상형' {self.combine.get('dwell', 2.0):.0f}초 이상 지속 (상태 머신 급하강 조건은 미충족)")
         if self.lie_s >= p["lie_long"]:
             self._open("LONG_LIE", t, f"급하강 없이 바닥 누움 {self.lie_s:.0f}초 ({loc})")
         if self.lie_s >= p["lie_escalate"]:

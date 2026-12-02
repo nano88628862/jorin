@@ -72,6 +72,19 @@ FALL = [
        [("normal", 5, "STAND", "벽을 짚고 서 있으세요"),
         ("transition", 6, "TRANSITION", "벽을 짚은 채 천천히 미끄러지며 주저앉으세요"),
         ("after", 10, "FLOOR_SIT", "바닥에 앉은 채 움직이지 마세요")], safety=MAT),
+    # 2026-12-02 추가 (새 버전): 주저앉은 뒤 쓰러져 누움까지. 기존 standup_collapse·wall_slide(앉은 채 끝)는 그대로 유지·비교용.
+    _s("standup_collapse_to_lying", "fall", "일어서다 주저앉은 뒤 쓰러짐", "매트 위(또는 매트 바로 옆) 의자에 앉으세요.",
+       [("normal", 4, "SIT", "의자에 앉아 있으세요"),
+        ("transition", 6, "TRANSITION", "일어서려다 균형을 잃은 듯 손을 짚으며 매트에 털썩 주저앉으세요"),
+        ("sit", 3, "FLOOR_SIT", "주저앉은 채 잠깐 있으세요"),
+        ("transition2", 5, "TRANSITION", "그대로 옆이나 뒤로 천천히 쓰러져 누우세요 (뒤로는 턱을 당기세요)"),
+        ("after", 10, "LYING", "누운 채 움직이지 마세요")], prep=10, safety=MAT + " 털썩 앉을 때도 손을 먼저 짚고 엉덩이로 천천히."),
+    _s("wall_slide_to_lying", "fall", "벽 짚고 주저앉은 뒤 쓰러짐", "벽 옆, 매트 위에 서서 한 손으로 벽을 짚으세요.",
+       [("normal", 5, "STAND", "벽을 짚고 서 있으세요"),
+        ("transition", 6, "TRANSITION", "벽을 짚은 채 무릎을 굽히며 매트에 털썩 주저앉으세요"),
+        ("sit", 3, "FLOOR_SIT", "주저앉은 채 잠깐 있으세요"),
+        ("transition2", 4, "TRANSITION", "옆으로 천천히 쓰러져 누우세요"),
+        ("after", 10, "LYING", "누운 채 움직이지 마세요")], safety=MAT),
 ]
 
 # ---- B. 정상 행동 · 오탐 검증 (10~20초)
@@ -147,9 +160,9 @@ def _basic():
     return out
 
 
-SCENARIOS = FALL + ADL + PREFALL + POST            # 목표 집계 대상 24개
+SCENARIOS = FALL + ADL + PREFALL + POST            # 목표 집계 대상 26개 (2026-12-02: 주저앉은 뒤 쓰러짐 2개 추가)
 BY_ID = {s["id"]: s for s in SCENARIOS}
-assert len(SCENARIOS) == 24 and len(BY_ID) == 24
+assert len(SCENARIOS) == 26 and len(BY_ID) == 26
 
 
 def catalog():

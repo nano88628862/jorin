@@ -230,7 +230,7 @@ section.block{margin-top:20px}
 const $ = s => document.querySelector(s);
 let KO = {STAND:'서기',SIT:'앉기',SQUAT:'쪼그려 앉기',BEND:'허리 숙이기',LYING:'눕기',UNKNOWN:'판단 보류',NONE:'사람 없음'};
 const KO2 = {FALL:'쓰러짐',RECOVER:'정상 복귀'};
-const SEGKO = {prep:'준비', hold:'유지', normal:'정상 자세', transition:'자세 전환', after:'전환 후 유지', action:'동작', before:'시작 자세', pause:'일시정지'};
+const SEGKO = {prep:'준비', hold:'유지', normal:'정상 자세', transition:'자세 전환', sit:'주저앉은 채', transition2:'쓰러져 눕기', after:'전환 후 유지', action:'동작', before:'시작 자세', pause:'일시정지'};
 const ko = l => KO[l] || KO2[l] || l;
 const col = l => getComputedStyle(document.documentElement).getPropertyValue('--' + l).trim() || '#8a93a6';
 const ARC = 471.24;
@@ -262,7 +262,7 @@ async function api(p, body){
 }
 
 /* ---- 촬영 모드 / 계획 ---- */
-const MODES = [['basic','기본 자세'],['fall','낙상 모사'],['adl','오탐 검증'],['prefall','낙상 전 징후'],['post','낙상 이후·레이더'],['all','전체 순차 (24)'],['pick','개별 선택']];
+const MODES = [['basic','기본 자세'],['fall','낙상 모사'],['adl','오탐 검증'],['prefall','낙상 전 징후'],['post','낙상 이후·레이더'],['all','전체 순차 (26)'],['pick','개별 선택']];
 function selectedSteps(){
   if(!CAT) return [];
   const c = CAT.catalog;
@@ -304,7 +304,7 @@ async function loadProgress(force){
   lastProg = Date.now();
   const P = await (await fetch('/api/progress?split=' + $('#split').value)).json();
   $('#progTxt').textContent = `${P.done} / ${P.total} 사례 (${P.pct}%)`;
-  $('#progSplit').textContent = ` · ${CAT ? CAT.splits[P.split] : P.split} · 시나리오 24개 × 목표 ${P.per_scenario}회`;
+  $('#progSplit').textContent = ` · ${CAT ? CAT.splits[P.split] : P.split} · 시나리오 26개 × 목표 ${P.per_scenario}회`;
   $('#progBar').style.width = P.pct + '%';
   const subs = ['P01','P02','P03','P04','P05'];
   $('#progTbl').innerHTML = '<tr><th>분류</th><th>시나리오</th><th>완료</th><th>품질 경고</th><th>피험자</th></tr>' +

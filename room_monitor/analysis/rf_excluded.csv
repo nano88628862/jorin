@@ -1,0 +1,18 @@
+﻿session,reason,take
+collect_20261202_155718_P02,"summary.json 없음 (촬영 중단·전원 꺼짐, 영상 손상 가능)",
+collect_20261202_173659_P02,"summary.json 없음 (촬영 중단·전원 꺼짐, 영상 손상 가능)",
+collect_20261202_132606_P01,상태 redone,fall_right att1
+collect_20261202_135341_P01,상태 redone,stagger_walk att1
+collect_20261202_135341_P01,상태 redone,stand_fail att1
+collect_20261202_135341_P01,상태 redone,stand_fail att2
+collect_20261202_140329_P01,상태 redone,fall_right att1
+collect_20261202_140329_P01,상태 redone,standup_collapse att2
+collect_20261202_140329_P01,상태 redone,standup_collapse att4
+collect_20261202_140329_P01,상태 redone,push_fall att1
+collect_20261202_142945_P01,상태 redone,bend_front att2
+collect_20261202_144550_P01,상태 redone,plop_sit att2
+collect_20261202_144550_P01,상태 interrupted,plop_sit att3
+collect_20261202_145801_P01,상태 redone,fall_forward att1
+collect_20261202_145801_P01,상태 redone,chair_to_floor att2
+collect_20261202_145801_P01,상태 redone,wall_slide att1
+collect_20261202_181834_P03,상태 redone,wall_slide att1

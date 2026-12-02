@@ -167,8 +167,11 @@ class Detector:
         self.smooth, self.last_enc = posture.Smoother(10), 0.0
         self.prev_hip = None
         roi = _load_json(ROI_CFG, {}).get("points") or None
-        self.fall = fall_detector.FallDetector(roi=roi, **{k: v for k, v in _load_json(FALL_CFG, {}).items()
-                                                           if k in fall_detector.DEFAULTS})   # 개선 판단 v2
+        import fall_rf
+        self.rf_model, self.rf_active = fall_rf.load_active()   # cfg/fall_model.json (enabled 일 때만), 없으면 v2 만
+        self.fall = fall_detector.FallDetector(roi=roi, rf=self.rf_model, combine=self.rf_active.get("combine") if self.rf_model else None,
+                                               **{k: v for k, v in _load_json(FALL_CFG, {}).items()
+                                                  if k in fall_detector.DEFAULTS})   # 개선 판단 v2 (+ 실시간 RF 선택)
         self.fall_v1 = fall_detector_v1.FallDetector()   # 비교용 v1 (같은 입력)
         self.fall_out = {"state": "INIT", "label": fall_detector.label_ko("INIT"), "reason": "시작 중", "cam_lost": False,
                          "level": "info"}
@@ -556,7 +559,10 @@ class H(BaseHTTPRequestHandler):
                         "model": {"path": model_path, "engine": model_path.endswith(".engine"), "tried": model_tried},
                         "radar": RADAR, "pred": det.state, "labels": dict(posture.LABEL_KO, **scenarios.POSTURES),
                         "session": sess.snapshot(), "fall": det.fall_out, "fall_params": det.fall.p,
-                        "fall_v1": det.fall_v1_out, "fall_version": fall_detector.VERSION, "roi": det.fall.roi,
+                        "fall_v1": det.fall_v1_out, "fall_version": fall_detector.VERSION + (
+                            " + " + det.rf_active.get("version", "RF") if det.rf_model else " (RF 미사용)"),
+                        "rf": {"enabled": bool(det.rf_model), "model": det.rf_active.get("model"), "combine": det.rf_active.get("combine"),
+                               "reason": det.rf_active.get("reason")}, "roi": det.fall.roi,
                         "events": ev.summary(), "live_test": lt.snapshot()})
         elif p == "/health":
             alive = time.time() - g.last_ok < 2 and det.jpg is not None
