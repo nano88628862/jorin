@@ -1,0 +1,16 @@
+﻿lie_long,group,takes,long_lie,pct,scenarios
+3.0,낙상 모사,44,31,70.4545,"chair_to_floor,fall,fall_backward,fall_forward,fall_left,fall_right,push_fall,standup_collapse"
+3.0,의도적 바닥 눕기·플랭크,14,9,64.2857,"floor_lie,pushup_plank"
+3.0,기본 자세 눕기(매트),8,0,0.0,
+3.0,침대·소파(의자) 눕기,4,0,0.0,
+3.0,그 외 정상·징후·기본,75,1,1.3333,tie_shoes
+5.0,낙상 모사,44,30,68.1818,"chair_to_floor,fall,fall_backward,fall_forward,fall_left,fall_right,push_fall,standup_collapse"
+5.0,의도적 바닥 눕기·플랭크,14,9,64.2857,"floor_lie,pushup_plank"
+5.0,기본 자세 눕기(매트),8,0,0.0,
+5.0,침대·소파(의자) 눕기,4,0,0.0,
+5.0,그 외 정상·징후·기본,75,1,1.3333,tie_shoes
+10.0,낙상 모사,44,27,61.3636,"chair_to_floor,fall,fall_backward,fall_forward,fall_left,fall_right,push_fall,standup_collapse"
+10.0,의도적 바닥 눕기·플랭크,14,4,28.5714,"floor_lie,pushup_plank"
+10.0,기본 자세 눕기(매트),8,0,0.0,
+10.0,침대·소파(의자) 눕기,4,0,0.0,
+10.0,그 외 정상·징후·기본,75,0,0.0,

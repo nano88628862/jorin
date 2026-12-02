@@ -6,6 +6,7 @@
 #   - 숨김 폴더/파일(.ssh, .cache, .vscode, .venv 등), snap, 설치 파일(*.deb, *.tar.gz, *.vsix, VSCode-linux-x64)
 #   - 얼굴이 찍힐 수 있는 카메라 영상/사진: 모든 *.mp4 *.avi *.mkv *.mov,
 #     room_monitor·my_project 안의 *.jpg *.png
+#   - 낙상 사건 기록·스냅샷: ~/room_monitor/events/ (2026-12-02 추가)
 #   - 촬영 데이터 전체: ~/room_monitor/recordings/ (관절 좌표·피험자 정보 등 개인·생체 데이터, 2026-12-02부터 제외)
 #   - 95MB 넘는 파일(GitHub 100MB 제한), *.bak.*, *.pid, __pycache__
 # 수동 실행: ~/room_monitor/scripts/git_autosync.sh   로그: ~/room_monitor/logs/git_autosync.log
@@ -27,6 +28,7 @@ trap 'rm -f -- "$LIST"' EXIT
 find "$HOME" -mindepth 1 \
   \( -path "$HOME/.*" -o -path "$HOME/snap" -o -path "$HOME/installVSCode" -o -path "$REPO" \
      -o -path "$HOME/room_monitor/recordings" \
+     -o -path "$HOME/room_monitor/events" \
      -o -path "$HOME/Desktop/VSCode-linux-x64" -o -path "$HOME/Downloads/VSCode-linux-x64" \
      -o -name .venv -o -name __pycache__ -o -name .git -o -name node_modules \) -prune -o \
   -type f -newermt "$SINCE" -size -95M \
@@ -44,6 +46,7 @@ rsync -a --delete --delete-excluded --prune-empty-dirs \
   --include-from="$LIST" \
   --exclude='/.*' --exclude='/snap/' --exclude='/installVSCode/' --exclude='/room_monitor_github/' \
   --exclude='/room_monitor/recordings/' \
+  --exclude='/room_monitor/events/' \
   --exclude='/Desktop/VSCode-linux-x64/' --exclude='/Downloads/VSCode-linux-x64/' \
   --exclude='.venv/' --exclude='__pycache__/' --exclude='.git/' --exclude='node_modules/' \
   --include='*/' --exclude='*' \

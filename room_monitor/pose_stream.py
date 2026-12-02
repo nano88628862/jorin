@@ -11,6 +11,10 @@ YOLO Pose → 1차 자세 판단(posture.py) → 수집 세션 기록(collect.py
            POST /api/{start,pause,resume,redo,back,skip,stop,mark,flag,targets,annotate}
 2026-12-02 추가: /live (기존 자세·개선 낙상 판단·비교·실시간 테스트 화면), GET /api/test/{catalog,history},
            POST /api/test/{start,mark,stop,cancel}. 개선 판단은 fall_detector.py, 테스트 기록은 live_test.py.
+2026-12-02 v2: fall_detector v2(급하강 + 장시간 바닥 누움, 사건 단위) · v1 비교 계산 · 사건/관제 연동(events.py)
+           GET  /api/fall/config, /api/events[?open=1&n=], /api/events/stream (SSE), /api/events/<id>/snapshot.jpg, /api/control/config
+           POST /api/fall/params, /api/fall/reset, /api/floor_roi, /api/events/<id>/received, /api/events/<id>/action,
+                /api/events/test, /api/control/config
            기존 자세 판단·데이터 수집 기록 형식은 바꾸지 않았다.
 """
 import argparse, glob, json, os, threading, time, urllib.parse
@@ -19,7 +23,30 @@ import cv2
 import numpy as np
 from ultralytics import YOLO
 import posture, collect, scenarios
-import fall_detector, live_test   # 개선 낙상 판단(상태 머신) + 실시간 테스트 기록 (2026-12-02 추가)
+import fall_detector, fall_detector_v1, live_test, events   # 개선 판단 v2 + v1(비교) + 테스트 기록 + 사건/관제 연동
+import queue
+
+FALL_CFG = os.path.join(HERE, "cfg", "fall_params.json")
+ROI_CFG = os.path.join(HERE, "cfg", "floor_roi.json")
+
+
+def _load_json(path, default):
+    try:
+        with open(path) as fp:
+            return json.load(fp)
+    except (OSError, ValueError):
+        return default
+
+
+def _save_json(path, obj):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path + ".tmp", "w") as fp:
+        json.dump(obj, fp, ensure_ascii=False, indent=1)
+    os.replace(path + ".tmp", path)
+
+
+def _rnd(d):
+    return {k: (round(v, 3) if isinstance(v, float) else v) for k, v in d.items()}
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REC = os.path.join(HERE, "recordings")
@@ -135,8 +162,13 @@ class Detector:
         self.jpg, self.seq, self.fps, self.infer_ms = None, 0, 0.0, 0.0
         self.smooth, self.last_enc = posture.Smoother(10), 0.0
         self.prev_hip = None
-        self.fall = fall_detector.FallDetector()   # 개선 판단 (기존 판단과 별개로 매 프레임 같이 계산)
-        self.fall_out = {"state": "INIT", "label": fall_detector.label_ko("INIT"), "reason": "시작 중", "cam_lost": False}
+        roi = _load_json(ROI_CFG, {}).get("points") or None
+        self.fall = fall_detector.FallDetector(roi=roi, **{k: v for k, v in _load_json(FALL_CFG, {}).items()
+                                                           if k in fall_detector.DEFAULTS})   # 개선 판단 v2
+        self.fall_v1 = fall_detector_v1.FallDetector()   # 비교용 v1 (같은 입력)
+        self.fall_out = {"state": "INIT", "label": fall_detector.label_ko("INIT"), "reason": "시작 중", "cam_lost": False,
+                         "level": "info"}
+        self.fall_v1_out = {}
         self.state = {"label": "NONE", "raw": "NONE", "why": "starting", "feat": {}, "framing": None, "persons": 0}
         self.cond = threading.Condition()
         threading.Thread(target=self._loop, daemon=True).start()
@@ -149,8 +181,10 @@ class Detector:
             self.sess.camera(cam_ok)
             if not cam_ok:
                 self.state = dict(self.state, why="camera lost")
-                self.fall_out = dict(self.fall_out, cam_lost=True, reason="카메라 끊김 (재연결 시도 중)")
-                lt.feed(time.time(), self.fall_out, cam_ok=False)
+                fo = self.fall.update(time.time(), None, None, None, cam_ok=False)
+                self.fall_out = dict(_rnd(fo), cam_lost=True, reason="카메라 프레임 수신 끊김 (재연결 시도 중)")
+                ev.on_detector(fo, cam_ok=False)
+                lt.feed(time.time(), fo, cam_ok=False)
                 continue
             r = self.model.predict(f, imgsz=a.imgsz, conf=a.conf, device=0, verbose=False)[0]
             now = time.time()
@@ -192,13 +226,16 @@ class Detector:
                           "feat": {k: (round(v, 2) if isinstance(v, float) else v) for k, v in feat.items()}}
 
             # ---- 개선 판단 (fall_detector): 기존 판단 결과(raw)를 자세 입력으로 그대로 사용
-            if main is not None:
-                fo = self.fall.update(cap_ts, persons[main]["kpts"], persons[main]["box"], raw)
-            else:
-                fo = self.fall.update(cap_ts, None, None, None)
-            self.fall_out = {k: (round(v, 3) if isinstance(v, float) else v) for k, v in fo.items()}
-            self.fall_out.update(label=fall_detector.label_ko(fo["state"]), cam_lost=False,
-                                 ref_ok=self.fall.ref is not None)
+            mk = persons[main]["kpts"] if main is not None else None
+            mb = persons[main]["box"] if main is not None else None
+            fo = self.fall.update(cap_ts, mk, mb, raw if main is not None else None)
+            self.fall_out = dict(_rnd(fo), cam_lost=False)
+            f1o = self.fall_v1.update(cap_ts, mk, mb, raw if main is not None else None)
+            self.fall_v1_out = dict(_rnd(f1o), label=fall_detector_v1.label_ko(f1o["state"]))
+            try:
+                ev.on_detector(fo, snapshot_fn=lambda: self.jpg, cam_ok=True)
+            except Exception as e:   # 관제 연동 오류가 검출을 멈추지 않게
+                self.fall_out["event_error"] = str(e)[:200]
             lt.feed(cap_ts, fo)
 
             self.sess.record(persons, main, raw, fr, dict(
@@ -214,12 +251,16 @@ class Detector:
                 cv2.rectangle(out, (b[0], b[1]), (b[2], b[3]), (0, 220, 255), 3)
             if self.sess.active:
                 cv2.circle(out, (out.shape[1] - 24, 24), 10, (0, 0, 255), -1)
+            if self.fall.roi:
+                pts = np.array(self.fall.roi, np.int32).reshape(-1, 1, 2)
+                cv2.polylines(out, [pts], True, (255, 200, 0), 2)
             fs = self.fall_out.get("state", "")
-            col = {"FALL": (40, 40, 255), "DESCENT": (0, 165, 255), "LYING_LONG": (0, 200, 255),
-                   "RECOVERED": (255, 140, 180)}.get(fs, (200, 200, 200))
+            col = {"alarm": (40, 40, 255), "warn": (0, 140, 255), "watch": (0, 220, 255), "ok": (90, 220, 90),
+                   "sensor": (160, 160, 160)}.get(self.fall_out.get("level"), (200, 200, 200))
             cv2.rectangle(out, (0, out.shape[0] - 34), (out.shape[1], out.shape[0]), (0, 0, 0), -1)
-            cv2.putText(out, f"improved: {fs}  posture: {raw}", (8, out.shape[0] - 10),
-                        cv2.FONT_HERSHEY_SIMPLEX, 0.8, col, 2)
+            lie = self.fall_out.get("lie_s") or 0
+            cv2.putText(out, f"v2: {fs}" + (f" lie {lie:.0f}s" if lie >= 1 else "") + f"  posture: {raw}", (8, out.shape[0] - 10),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.75, col, 2)
             if a.stream_width and out.shape[1] > a.stream_width:
                 out = cv2.resize(out, (a.stream_width, out.shape[0] * a.stream_width // out.shape[1]),
                                  interpolation=cv2.INTER_AREA)
@@ -435,7 +476,44 @@ class H(BaseHTTPRequestHandler):
         elif p == "/live":
             self._page("live.html")
         elif p == "/api/test/catalog":
-            self._json({"tests": live_test.TESTS, "params": det.fall.p, "states": fall_detector.STATES})
+            self._json({"tests": live_test.TESTS, "params": det.fall.p, "states": fall_detector.STATES,
+                        "version": fall_detector.VERSION})
+        elif p == "/api/fall/config":
+            self._json({"version": fall_detector.VERSION, "params": det.fall.p, "defaults": fall_detector.DEFAULTS,
+                        "roi": det.fall.roi, "states": fall_detector.STATES, "levels": fall_detector.LEVEL})
+        elif p == "/api/control/config":
+            self._json(ev.cfg)
+        elif p == "/api/events":
+            self._json({"events": ev.list(int(q.get("n", "100")), q.get("open") == "1"), "summary": ev.summary()})
+        elif p == "/api/events/stream":
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            sq = ev.subscribe()
+            try:
+                self.wfile.write(("data: " + json.dumps({"change": "hello", "summary": ev.summary()}, ensure_ascii=False)
+                                  + "\n\n").encode())
+                self.wfile.flush()
+                while True:
+                    try:
+                        msg = sq.get(timeout=15)
+                        self.wfile.write(("data: " + msg + "\n\n").encode())
+                    except queue.Empty:
+                        self.wfile.write(b": ping\n\n")
+                    self.wfile.flush()
+            except (BrokenPipeError, ConnectionResetError, OSError):
+                pass
+            finally:
+                ev.unsubscribe(sq)
+        elif p.startswith("/api/events/") and p.endswith("/snapshot.jpg"):
+            eid = os.path.basename(p[len("/api/events/"):-len("/snapshot.jpg")])
+            path = os.path.join(events.SNAP, eid + ".jpg")
+            if os.path.exists(path):
+                with open(path, "rb") as fp:
+                    self._send(200, "image/jpeg", fp.read())
+            else:
+                self._send(404, "text/plain", b"no snapshot\n")
         elif p == "/api/test/history":
             self._json({"rows": live_test.history(int(q.get("n", "30")))})
         elif p == "/state":
@@ -444,7 +522,8 @@ class H(BaseHTTPRequestHandler):
                         "model": {"path": model_path, "engine": model_path.endswith(".engine"), "tried": model_tried},
                         "radar": RADAR, "pred": det.state, "labels": dict(posture.LABEL_KO, **scenarios.POSTURES),
                         "session": sess.snapshot(), "fall": det.fall_out, "fall_params": det.fall.p,
-                        "live_test": lt.snapshot()})
+                        "fall_v1": det.fall_v1_out, "fall_version": fall_detector.VERSION, "roi": det.fall.roi,
+                        "events": ev.summary(), "live_test": lt.snapshot()})
         elif p == "/health":
             alive = time.time() - g.last_ok < 2 and det.jpg is not None
             self._send(200 if alive else 503, "text/plain",
@@ -527,7 +606,35 @@ class H(BaseHTTPRequestHandler):
         elif p == "/api/annotate":
             self._json(save_annotation(body))
         elif p == "/api/test/start":
-            self._json(lt.start(str(body.get("test", "")), body.get("tester", ""), body.get("note", "")))
+            inc = det.fall.incident
+            before = [inc["seq"]] if inc else []
+            self._json(lt.start(str(body.get("test", "")), body.get("tester", ""), body.get("note", ""), seqs_before=before))
+        elif p == "/api/fall/params":
+            det.fall.set_params(**{k: v for k, v in body.items() if k in fall_detector.DEFAULTS})
+            _save_json(FALL_CFG, {k: det.fall.p[k] for k in fall_detector.DEFAULTS if det.fall.p[k] != fall_detector.DEFAULTS[k]})
+            self._json({"ok": True, "params": det.fall.p})
+        elif p == "/api/fall/reset":
+            det.fall.reset()
+            self._json({"ok": True, "msg": "판단 상태 초기화 (기준 자세·타이머). 사건 기록은 유지"})
+        elif p == "/api/floor_roi":
+            pts = body.get("points") or []
+            try:
+                pts = [[max(0, min(639, float(x))), max(0, min(479, float(y)))] for x, y in pts][:20]
+            except (TypeError, ValueError):
+                return self._json({"ok": False, "msg": "좌표 형식 오류"}, 400)
+            if pts and len(pts) < 3:
+                return self._json({"ok": False, "msg": "점이 3개 이상 필요"}, 400)
+            det.fall.roi = pts or None
+            _save_json(ROI_CFG, {"points": pts, "updated": time.strftime("%F %T"), "frame": "640x480"})
+            self._json({"ok": True, "roi": det.fall.roi})
+        elif p == "/api/events/test":
+            self._json({"ok": True, "event": ev.create_test(body.get("note", ""), snapshot_fn=lambda: det.jpg)})
+        elif p == "/api/control/config":
+            self._json({"ok": True, "cfg": ev.set_cfg(body)})
+        elif p.startswith("/api/events/") and p.endswith("/received"):
+            self._json(ev.received(p.split("/")[3], body.get("by", "control-center")))
+        elif p.startswith("/api/events/") and p.endswith("/action"):
+            self._json(ev.action(p.split("/")[3], str(body.get("action", "")), body.get("by", "관리자"), body.get("note", "")))
         elif p == "/api/test/mark":
             self._json(lt.mark_contact())
         elif p == "/api/test/stop":
@@ -550,7 +657,8 @@ except OSError as e:
 srv.daemon_threads = True
 model, model_path, model_tried = load_model()
 sess = collect.Session(REC)
-lt = live_test.LiveTest()
+ev = events.EventManager(algo_version=fall_detector.VERSION, params_fn=lambda: dict(det.fall.p))
+lt = live_test.LiveTest(events=ev, version_fn=lambda: (dict(det.fall.p), fall_detector.VERSION))
 g = Grabber(on_frame=sess.on_cam_frame)
 det = Detector(g, sess, model, model_path)
 print(f"detect+collect mode: {model_path} on http://{a.host}:{a.port}/", flush=True)

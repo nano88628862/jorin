@@ -1,40 +1,56 @@
-"""개선 판단 알고리즘: 시간 기반 상태 머신 (규칙 기반). 실시간(pose_stream.py)과 오프라인 평가(analysis/)가 같은 코드를 쓴다.
+"""낙상 판단 v2: 두 경로(급하강 / 장시간 바닥 누움) + 사건(incident) 단위 상태 머신.
+실시간(pose_stream.py)과 오프라인 평가(analysis/optimize_v2.py)가 같은 코드를 쓴다. v1 은 fall_detector_v1.py 에 보존.
 
-입력: 매 프레임 판단 대상 1명의 키포인트(17×[x,y,conf]), 박스, 촬영 시각(초).
-판단 근거(2026-12-02 중간 분석, 피험자 4명·개발 데이터):
-  - 골반 하강량  hip_drop = (현재 골반 y - 최근 '서 있을 때' 골반 y) / 서 있을 때 몸통 길이   (아래로 +)
-  - 골반 하강 속도 hip_v  = 최근 0.4초 국소회귀 기울기 / 서 있을 때 몸통 길이 (몸통길이/초)
-  - 바닥 높이 상태 low    = hip_drop ≥ low_drop
-  - 낙상 의심: 최근 window 초 안에 hip_v ≥ v_fall 인 '급하강'이 있었고, 바닥 높이 상태가 dwell 초 이상 연속
-  - 누움 지속: 급하강 없이 바닥 높이 + 누운 자세가 lying_long 초 이상 (정보 표시, 낙상 경고 아님)
-  - 정상 복귀: 경고/누움 상태에서 서기 자세 + 바닥 높이 아님이 recover 초 이상
-  - 판단 불가: 사람 미검출 또는 어깨·골반 미검출이 unknown_after 초 이상
-불안정 행동(비틀거림 등)은 현재 데이터로 구분 근거가 확인되지 않아 판단하지 않는다(상태 없음, 미검증 표시).
-확률·신뢰도 수치는 만들지 않는다.
+입력: 매 프레임 판단 대상 1명의 키포인트 17×[x,y,conf], 박스 [x1,y1,x2,y2], 촬영 시각(초), 기존 자세 판단(posture.py).
+속도·지속시간은 모두 '과거 프레임'과 실제 시각만 쓴다(미래 프레임 사용 없음).
+
+[경로 A] 급하강 낙상 의심 (서 있는 기준 자세 필요)
+  기준: 최근 5초 '서 있는' 프레임의 골반 y·머리 y·몸통 길이 S·박스 높이 중앙값
+  hip_drop = (골반 y - 기준) / S,  head_drop = (머리 y - 기준) / S,  box_ratio = 박스 높이 / 기준 박스 높이
+  hip_v    = 최근 0.4초 골반 y 국소회귀 기울기 / S  (몸통길이/초, 아래로 +)
+  바닥 높이(low): 진입 = hip_drop ≥ low_drop  또는  (hip_drop ≥ alt_hip · head_drop ≥ alt_head · box_ratio ≤ alt_box)
+                  해제 = 위 조건이 low_hyst 만큼 여유를 두고도 깨질 때 (기준 근처 깜빡임 방지)
+  낙상 의심: 바닥 높이 구간 시작 전 window 초 ~ 구간 중에 hip_v ≥ v_fall 급하강 + 바닥 높이 관측 누적 dwell 초
+[경로 B] 장시간 바닥 누움 확인 필요 (기준 자세 없이도 가능)
+  누운 모양: 기존 자세 LYING 또는 몸통 ≥ lie_torso 또는 (기준 있음 · box_ratio ≤ lie_box · head_drop ≥ alt_head)
+  바닥 위치: 바닥 영역(ROI) 안에 골반이 있음 > (ROI 없을 때) 기준 대비 hip_drop ≥ lie_drop > 둘 다 불가 = 위치 미확인
+  관측 누적 lie_watch 초 → 바닥 누움 감시, lie_long 초 → 장시간 누움 확인 필요, lie_escalate 초 → 미확인 경고 단계 상향
+시간: 연속 프레임 간격이 gap_max 초 이하일 때만 누적(카메라 끊김·프레임 누락은 누움 시간에 넣지 않음).
+      관절이 잠시 끊기면 타이머 일시정지, grace 초 넘게 끊기면 타이머 초기화. 단 이미 경고(사건)가 났으면 사건은 유지.
+사건: 한 번에 하나. 경로 A 가 먼저 나면 FALL, B 가 먼저 나면 LONG_LIE. 같은 사건 안에서는 단계만 올림(중복 생성 없음).
+      서기 자세가 recover 초 유지되면 '정상 복귀'로 센서 상태만 바꾸고 사건 기록은 지우지 않는다(처리 완료는 관제센터에서).
+확률·신뢰도 수치는 만들지 않는다. 불안정 행동(비틀거림)은 근거 데이터가 없어 판단하지 않는다.
 """
 import math
 from collections import deque
 
 import posture
 
-# 기본값 = 중간 분석 선정값 (analysis/intermediate_report.md 5장). 바꾸면 그 근거를 보고서에 남길 것.
+VERSION = "v2.0"
 DEFAULTS = dict(
-    kp_thr=0.5,        # 관절 신뢰도 임계값
-    v_fall=0.8,        # 급하강 판정 골반 하강 속도 (몸통길이/초)        탐색 0.6~1.6
-    low_drop=0.9,      # 바닥 높이 판정 골반 하강량 (몸통길이)            탐색 0.4~1.0
-    dwell=2.0,         # 급하강 후 바닥 높이 연속 유지 시간 (초) → 낙상 의심  탐색 0.5~4
-    window=2.0,        # 급하강과 바닥 높이 진입 사이 허용 간격 (초)        탐색 2~5 (탐색 범위 하한)
-    lying_long=10.0,   # 급하강 없는 누움 지속 표시 기준 (초)
-    recover=2.0,       # 정상 복귀 판정 서기 유지 시간 (초)
-    unknown_after=1.0, # 판단 불가 표시까지 관절 미검출 지속 시간 (초)
-    ref_max_age=120.0, # 서 있을 때 기준값 유효 시간 (초)
+    kp_thr=0.5,
+    # 경로 A (analysis/optimize_v2.py 4,212조합 탐색 → dev 최고·4겹 중 3겹 동일 선택. 히스테리시스·디바운스는 오경고 증가로 0)
+    v_fall=0.8, low_drop=1.0, low_hyst=0.0, alt_hip=0.4, alt_head=1.2, alt_box=0.45,
+    dwell=3.0, window=3.0,
+    # 경로 B (초기 제안값, GUI 에서 수정 가능)
+    lie_watch=3.0, lie_long=10.0, lie_escalate=30.0, lie_torso=60.0, lie_box=0.45, lie_drop=0.6,
+    alert_unknown_location=True,
+    # 공통
+    recover=2.0, unknown_after=1.0, gap_max=0.5, grace=5.0, ref_max_age=120.0, change_v=0.5,
 )
-
 STATES = {
-    "NORMAL": "정상 활동", "DESCENT": "급하강 감지 (확인 중)", "FALL": "낙상 의심",
-    "LYING_LONG": "누움 지속", "RECOVERED": "정상 복귀", "UNKNOWN": "판단 불가", "INIT": "기준 자세 대기",
+    "INIT": "기준 자세 대기", "NORMAL": "정상 활동", "CHANGE": "자세 변화 감지", "DESCENT": "급하강 감지",
+    "LIE_WATCH": "바닥 누움 감시", "FALL": "낙상 의심", "LONG_LIE": "장시간 누움 확인 필요",
+    "ESCALATED": "미확인 경고 단계 상향", "RECOVERED": "정상 자세 복귀", "UNKNOWN": "판단 불가",
+    "NO_PERSON": "사람 미검출", "CAMERA_ERROR": "카메라 연결 오류",
 }
-LSH, RSH, LHIP, RHIP, LKNE, RKNE, LANK, RANK = 5, 6, 11, 12, 13, 14, 15, 16
+LEVEL = {  # GUI 색상 단계
+    "NORMAL": "ok", "RECOVERED": "ok", "INIT": "info", "CHANGE": "watch", "DESCENT": "watch", "LIE_WATCH": "watch",
+    "LONG_LIE": "warn", "ESCALATED": "alarm", "FALL": "alarm", "UNKNOWN": "sensor", "NO_PERSON": "sensor",
+    "CAMERA_ERROR": "sensor",
+}
+NOSE, LEYE, REYE, LEAR, REAR, LSH, RSH = 0, 1, 2, 3, 4, 5, 6
+LHIP, RHIP, LKNE, RKNE, LANK, RANK = 11, 12, 13, 14, 15, 16
 
 
 def _mid(k, i, j, thr):
@@ -42,6 +58,13 @@ def _mid(k, i, j, thr):
     if not pts:
         return None
     return (sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts))
+
+
+def _head(k, thr):
+    if k[NOSE][2] >= thr:
+        return k[NOSE][1]
+    ys = [k[i][1] for i in (LEYE, REYE, LEAR, REAR) if k[i][2] >= thr]
+    return sum(ys) / len(ys) if ys else None
 
 
 def _knee(k, thr):
@@ -56,134 +79,245 @@ def _knee(k, thr):
     return sum(out) / len(out) if out else None
 
 
+def in_poly(x, y, poly):
+    inside, n = False, len(poly)
+    for i in range(n):
+        x1, y1 = poly[i]
+        x2, y2 = poly[(i + 1) % n]
+        if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1 + 1e-12) + x1:
+            inside = not inside
+    return inside
+
+
 class FallDetector:
-    def __init__(self, **params):
+    def __init__(self, roi=None, **params):
         self.p = dict(DEFAULTS, **params)
+        self.roi = roi  # [[x,y],...] 영상 좌표 (640×480 기준) 또는 None
         self.reset()
 
-    def reset(self):
-        self.state, self.since = "INIT", None
-        self.hist = deque()          # (t, hip_y) 최근 0.4초
-        self.up = deque()            # 서 있을 때 (t, hip_y, torso_len) 최근 5초
-        self.ref = None              # (hip_y, torso_len, t)
-        self.last_descent = None     # 마지막 급하강 시각
-        self.low_since = None
-        self.lying_since = None
-        self.upright_since = None
-        self.missing_since = None
-        self.alarm_t = None          # 이번 사건 경고 시각 (복귀 시 해제)
-        self.events = []             # (t, kind, detail)
-        self.last = {}
-        self.reason = ""
-        self._peak_v = 0.0
+    def set_params(self, **kw):
+        for k, v in kw.items():
+            if k in DEFAULTS:
+                self.p[k] = type(DEFAULTS[k])(v)
 
-    # ---------------------------------------------------------------- 매 프레임
-    def update(self, t, kpts, box, posture_label=None):
-        """t: 초(촬영 시각), kpts: 17×[x,y,conf] 또는 None, box: [x1,y1,x2,y2] 또는 None.
-        posture_label: 기존 posture.py 판단 (없으면 여기서 계산)."""
-        p = self.p
-        thr = p["kp_thr"]
-        out = dict(t=t, posture=posture_label, torso_deg=None, knee_deg=None, hip_v=None, hip_drop=None,
-                   lying_s=0.0, low_s=0.0, reason="")
+    def reset(self):
+        self.state, self.since, self.reason = "INIT", None, "시작 중"
+        self.hist = deque()
+        self.up = deque()
+        self.ref = None               # dict(hip, head, S, box, t)
+        self.in_low = False
+        self.low_start = None         # 바닥 높이 구간 시작 시각
+        self.low_s = 0.0              # 바닥 높이 관측 누적
+        self.last_descent = None
+        self.peak_v = 0.0
+        self.lie_s = 0.0              # 경로 B 바닥 누움 관측 누적
+        self.lie_off_t = None
+        self.upright_s = 0.0
+        self.last_t = None            # 직전 '판단 가능' 프레임 시각
+        self.last_seen = None         # 직전 관절 프레임 시각 (사람·관절 끊김 처리)
+        self.missing_since = None
+        self.incident = None          # dict(kind, stage, t0, reason, recovered, recovered_t)
+        self.incident_seq = 0
+        self.change_until = 0.0
+        self.last = {}
+
+    # ------------------------------------------------------------------ 사건
+    def _open(self, kind, t, reason, stage=1):
+        if self.incident and not self.incident["recovered"]:
+            return
+        self.incident_seq += 1
+        self.incident = dict(seq=self.incident_seq, kind=kind, stage=stage, t0=t, reason=reason, recovered=False,
+                             recovered_t=None, lie_s=self.lie_s)
+
+    def _stage(self, stage, t, reason):
+        if self.incident and not self.incident["recovered"] and stage > self.incident["stage"]:
+            self.incident.update(stage=stage, stage_t=t, stage_reason=reason)
+
+    # ------------------------------------------------------------------ 매 프레임
+    def update(self, t, kpts, box, posture_label=None, cam_ok=True):
+        p, thr = self.p, self.p["kp_thr"]
+        out = dict(t=t, version=VERSION, posture=posture_label, torso_deg=None, knee_deg=None, hip_v=None,
+                   hip_drop=None, head_drop=None, box_ratio=None, low_s=round(self.low_s, 2), lie_s=round(self.lie_s, 2),
+                   ref_ok=self.ref is not None, location=None, criteria={})
+        if not cam_ok:
+            self._set("CAMERA_ERROR", t, "카메라 프레임 수신 끊김")
+            return self._finish(out)
+        person = kpts is not None and box is not None
         sh = hp = None
-        if kpts is not None and box is not None:
+        if person:
             if posture_label is None:
                 posture_label = posture.classify(posture.features(kpts, box))[0]
                 out["posture"] = posture_label
             sh, hp = _mid(kpts, LSH, RSH, thr), _mid(kpts, LHIP, RHIP, thr)
             out["knee_deg"] = _knee(kpts, thr)
-        core = sh is not None and hp is not None
-        if not core:
+        if not (person and sh is not None and hp is not None):
             if self.missing_since is None:
                 self.missing_since = t
-            if t - self.missing_since >= p["unknown_after"] and self.state not in ("FALL",):
-                # 경고 중에는 가림이 생겨도 경고를 유지 (가려진 채 쓰러져 있을 수 있음)
-                self._set("UNKNOWN", t, "사람 또는 어깨·골반 미검출 %.1f초" % (t - self.missing_since))
-            out.update(state=self.state, reason=self.reason if self.state != "UNKNOWN" else
-                       "사람 또는 어깨·골반 미검출", alarm=self.state == "FALL")
-            self.last = out
-            return out
+            gap = t - self.missing_since
+            if gap > p["grace"] and not self._active():
+                self.lie_s, self.low_s, self.in_low, self.low_start = 0.0, 0.0, False, None
+            if gap >= p["unknown_after"]:
+                st = "NO_PERSON" if not person else "UNKNOWN"
+                why = "사람 미검출" if not person else "어깨·골반 관절 미검출"
+                if self._active():
+                    self.reason = f"{STATES[self.incident_state()]} 유지 중 — {why} {gap:.1f}초 (경고는 해제하지 않음)"
+                    self.state = self.incident_state()
+                else:
+                    self._set(st, t, f"{why} {gap:.1f}초")
+            out["missing_s"] = round(gap, 1)
+            return self._finish(out)
         self.missing_since = None
+        dt = (t - self.last_t) if self.last_t is not None else 0.0
+        counted = 0.0 < dt <= p["gap_max"]
+        self.last_t = t
         dx, dy = hp[0] - sh[0], hp[1] - sh[1]
         L = math.hypot(dx, dy)
         torso = math.degrees(math.atan2(abs(dx), abs(dy))) if L >= 5 else None
+        head = _head(kpts, thr)
+        bh = box[3] - box[1]
         out["torso_deg"] = torso
-        # 골반 y 이력 (속도)
+        # 골반 속도 (과거 0.4초)
         self.hist.append((t, hp[1]))
         while self.hist and t - self.hist[0][0] > 0.4:
             self.hist.popleft()
         vy = self._slope()
-        # 서 있을 때 기준값 갱신 (서기 판단 + 몸통 곧음 + 거의 정지)
-        if posture_label == "STAND" and torso is not None and torso < 25 and L >= 5 and (vy is None or self.ref is None or abs(vy) < 0.5 * self.ref[1]):
-            self.up.append((t, hp[1], L))
+        # 서 있는 기준 갱신
+        stable = vy is None or self.ref is None or abs(vy) < 0.5 * self.ref["S"]
+        if posture_label == "STAND" and torso is not None and torso < 25 and L >= 5 and stable:
+            self.up.append((t, hp[1], head, L, bh))
         while self.up and t - self.up[0][0] > 5.0:
             self.up.popleft()
         if len(self.up) >= 10:
-            ys = sorted(u[1] for u in self.up)
-            Ls = sorted(u[2] for u in self.up)
-            self.ref = (ys[len(ys) // 2], Ls[len(Ls) // 2], t)
-        if self.ref is None or t - self.ref[2] > p["ref_max_age"]:
-            self._set("INIT" if self.ref is None else "UNKNOWN", t, "서 있는 기준 자세가 아직 없음" if self.ref is None else "기준 자세가 오래됨")
-            out.update(state=self.state, reason=self.reason, alarm=False)
-            self.last = out
-            return out
-        S = self.ref[1]
-        hip_v = vy / S if vy is not None else None
-        hip_drop = (hp[1] - self.ref[0]) / S
-        out["hip_v"], out["hip_drop"] = hip_v, hip_drop
+            med = lambda i: sorted(u[i] for u in self.up if u[i] is not None)
+            hs, he, Ls, bs = med(1), med(2), med(3), med(4)
+            self.ref = dict(hip=hs[len(hs) // 2], head=he[len(he) // 2] if he else None, S=Ls[len(Ls) // 2],
+                            box=bs[len(bs) // 2], t=t)
+        ref = self.ref if (self.ref and t - self.ref["t"] <= p["ref_max_age"]) else None
+        out["ref_ok"] = ref is not None
+        hip_v = hip_drop = head_drop = box_ratio = None
+        if ref:
+            S = ref["S"]
+            hip_v = vy / S if vy is not None else None
+            hip_drop = (hp[1] - ref["hip"]) / S
+            head_drop = (head - ref["head"]) / S if head is not None and ref["head"] is not None else None
+            box_ratio = bh / ref["box"] if ref["box"] else None
+        out.update(hip_v=hip_v, hip_drop=hip_drop, head_drop=head_drop, box_ratio=box_ratio)
+        # ---------------- 경로 A: 바닥 높이(히스테리시스) + 급하강
+        def lowcond(margin):
+            if hip_drop is None:
+                return False
+            if hip_drop >= p["low_drop"] - margin:
+                return True
+            return (hip_drop >= p["alt_hip"] - margin and head_drop is not None and head_drop >= p["alt_head"] - margin
+                    and box_ratio is not None and box_ratio <= p["alt_box"] + margin)
+        was_low = self.in_low
+        self.in_low = lowcond(p["low_hyst"]) if was_low else lowcond(0.0)
+        if self.in_low and not was_low:
+            self.low_start, self.low_s = t, 0.0
+        elif not self.in_low:
+            self.low_start, self.low_s = None, 0.0
+        elif counted:
+            self.low_s += dt
         if hip_v is not None and hip_v >= p["v_fall"]:
-            fresh = self.last_descent is None or t - self.last_descent > p["window"]
-            self._peak_v = hip_v if fresh else max(self._peak_v, hip_v)
+            fresh = self.last_descent is None or t - self.last_descent > p["window"] + p["dwell"] + 2
+            self.peak_v = hip_v if fresh else max(self.peak_v, hip_v)
             self.last_descent = t
-        low = hip_drop >= p["low_drop"]
-        if low:
-            self.low_since = self.low_since if self.low_since is not None else t
+        descent_ok = (self.in_low and self.last_descent is not None and self.low_start is not None
+                      and self.last_descent >= self.low_start - p["window"])
+        if hip_v is not None and hip_v >= p["change_v"]:
+            self.change_until = t + 1.0
+        # ---------------- 경로 B: 바닥 누움
+        lying_like = (posture_label == "LYING" or (torso is not None and torso >= p["lie_torso"])
+                      or (ref is not None and box_ratio is not None and box_ratio <= p["lie_box"]
+                          and head_drop is not None and head_drop >= p["alt_head"]))
+        if self.roi and len(self.roi) >= 3:
+            loc = "바닥 영역" if in_poly(hp[0], hp[1], self.roi) else "바닥 영역 밖"
+            floor = loc == "바닥 영역"
+        elif ref is not None and hip_drop is not None:
+            floor = hip_drop >= p["lie_drop"]
+            loc = "기준 높이 대비 바닥" if floor else "기준 높이 대비 높음"
         else:
-            self.low_since = None
-        lying = posture_label == "LYING"
-        self.lying_since = (self.lying_since if self.lying_since is not None else t) if (lying and low) else None
-        upright = posture_label == "STAND" and not low
-        self.upright_since = (self.upright_since if self.upright_since is not None else t) if upright else None
-        low_s = t - self.low_since if self.low_since is not None else 0.0
-        lying_s = t - self.lying_since if self.lying_since is not None else 0.0
-        out["low_s"], out["lying_s"] = low_s, lying_s
-        recent_descent = self.last_descent is not None and self.low_since is not None and \
-            self.last_descent >= self.low_since - p["window"]
-        # ---- 상태 전이
-        st = self.state
-        if st in ("FALL", "LYING_LONG", "DESCENT") and self.upright_since is not None and t - self.upright_since >= p["recover"]:
-            self._set("RECOVERED", t, "서기 자세 %.1f초 유지 → 정상 복귀" % (t - self.upright_since))
-            self.alarm_t = None
-            self.last_descent = None
-            self.events.append((t, "RECOVERED", ""))
-        elif st == "FALL":
-            self.reason = ("낙상 의심 유지 (바닥 높이 %.1f초)" % low_s) if low else "낙상 의심 유지 (정상 복귀 확인 전)"
-        elif recent_descent and low_s >= p["dwell"]:
-            self._set("FALL", t, "급하강 %.2f몸통/초(기준 %.2f) 후 바닥 높이(골반 하강 %.2f, 기준 %.2f) %.1f초 유지" % (
-                self._peak_v, p["v_fall"], hip_drop, p["low_drop"], low_s))
-            self.alarm_t = t
-            self.events.append((t, "FALL", self.reason))
-        elif recent_descent and low:
-            self._set("DESCENT", t, "급하강 후 바닥 높이 %.1f초 (낙상 의심 기준 %.1f초)" % (low_s, p["dwell"]))
-        elif lying_s >= p["lying_long"]:
-            if st != "LYING_LONG":
-                self.events.append((t, "LYING_LONG", ""))
-            self._set("LYING_LONG", t, "급하강 없이 바닥 높이에서 누운 자세 %.0f초" % lying_s)
-        elif st == "LYING_LONG" and low:
-            self.reason = "누움 지속 (바닥 높이 %.0f초)" % low_s
-        elif st == "RECOVERED" and t - self.since < 5.0:
+            loc, floor = "위치 미확인", bool(p["alert_unknown_location"])
+        out["location"] = loc
+        lie_now = lying_like and floor
+        if lie_now:
+            self.lie_off_t = None
+            if counted:
+                self.lie_s += dt
+        else:
+            self.lie_off_t = self.lie_off_t if self.lie_off_t is not None else t
+            if t - self.lie_off_t > 1.0:   # 1초 넘게 누운 모양·바닥 조건이 깨지면 초기화
+                self.lie_s = 0.0
+        # 정상 복귀 판정용 서기 유지
+        upright = posture_label == "STAND" and not self.in_low and (torso is None or torso < 30)
+        self.upright_s = (self.upright_s + (dt if counted else 0.0)) if upright else 0.0
+        out.update(low_s=round(self.low_s, 2), lie_s=round(self.lie_s, 2))
+        crit = dict(
+            ref=dict(ok=ref is not None, txt="서 있는 기준 자세 확보" if ref else "기준 자세 없음 (경로 A 판단 불가)"),
+            descent=dict(ok=bool(self.last_descent and self.low_start and self.last_descent >= self.low_start - p["window"]),
+                         val=None if hip_v is None else round(hip_v, 2), thr=p["v_fall"],
+                         txt=f"급하강 ≥ {p['v_fall']} 몸통/초 (최근 최대 {self.peak_v:.2f})"),
+            low=dict(ok=self.in_low, val=None if hip_drop is None else round(hip_drop, 2), thr=p["low_drop"],
+                     txt=f"바닥 높이: 골반 하강 ≥ {p['low_drop']} 또는 골반 ≥ {p['alt_hip']}·머리 ≥ {p['alt_head']}·박스 ≤ {p['alt_box']}"),
+            dwell=dict(ok=self.low_s >= p["dwell"], val=round(self.low_s, 1), thr=p["dwell"], txt=f"바닥 높이 유지 ≥ {p['dwell']}초"),
+            lying=dict(ok=lying_like, txt="누운 모양 (자세 LYING·몸통 기울기·박스 축소)"),
+            floor=dict(ok=floor, txt=loc),
+            lie=dict(ok=self.lie_s >= p["lie_long"], val=round(self.lie_s, 1), thr=p["lie_long"],
+                     txt=f"바닥 누움 {p['lie_watch']}/{p['lie_long']}/{p['lie_escalate']}초"),
+        )
+        out["criteria"] = crit
+        # ---------------- 사건·상태
+        if self._active() and self.upright_s >= p["recover"]:
+            self.incident.update(recovered=True, recovered_t=t)
+            self._set("RECOVERED", t, f"서기 자세 {self.upright_s:.1f}초 유지 → 정상 자세 복귀 (사건 기록은 유지, 처리 완료는 관제센터)")
+            self.last_descent, self.lie_s = None, 0.0
+            return self._finish(out)
+        if descent_ok and self.low_s >= p["dwell"]:
+            self._open("FALL", t, f"급하강 {self.peak_v:.2f}몸통/초(≥{p['v_fall']}) 후 바닥 높이(골반 하강 {hip_drop:.2f}) {self.low_s:.1f}초 유지")
+        if self.lie_s >= p["lie_long"]:
+            self._open("LONG_LIE", t, f"급하강 없이 바닥 누움 {self.lie_s:.0f}초 ({loc})")
+        if self.lie_s >= p["lie_escalate"]:
+            self._stage(2, t, f"바닥 누움 {self.lie_s:.0f}초 지속 (≥{p['lie_escalate']}초)")
+        if self._active():
+            st = self.incident_state()
+            why = self.incident["reason"] if st != "ESCALATED" else self.incident.get("stage_reason", "")
+            self._set(st, t, why + (f" · 현재 바닥 누움 {self.lie_s:.1f}초" if self.lie_s else ""))
+        elif descent_ok:
+            self._set("DESCENT", t, f"급하강 후 바닥 높이 {self.low_s:.1f}초 (낙상 의심 기준 {p['dwell']}초)")
+        elif self.lie_s >= p["lie_watch"]:
+            self._set("LIE_WATCH", t, f"바닥 누움 {self.lie_s:.1f}초 ({loc}) — {p['lie_long']}초 넘으면 확인 필요")
+        elif self.state == "RECOVERED" and t - (self.since or t) < 5.0:
             pass
+        elif ref is None and not lie_now:
+            self._set("INIT", t, "서 있는 기준 자세 대기 (서 있는 모습 1초 이상 필요) — 바닥 누움 판단은 " + loc)
+        elif t < self.change_until or (self.in_low and not descent_ok):
+            self._set("CHANGE", t, f"자세 변화 (골반 하강 {0 if hip_drop is None else hip_drop:.2f}, 속도 {0 if hip_v is None else hip_v:.2f})")
         else:
-            self._set("NORMAL", t, "낙상 조건 없음 (골반 하강 %.2f, 하강 속도 %s)" % (
-                hip_drop, "-" if hip_v is None else "%.2f" % hip_v))
-        out.update(state=self.state, reason=self.reason, alarm=self.state == "FALL")
-        self.last = out
-        return out
+            self._set("NORMAL", t, "낙상·누움 조건 없음")
+        return self._finish(out)
+
+    # ------------------------------------------------------------------ 보조
+    def _active(self):
+        return self.incident is not None and not self.incident["recovered"]
+
+    def incident_state(self):
+        if not self._active():
+            return None
+        if self.incident["stage"] >= 2:
+            return "ESCALATED"
+        return "FALL" if self.incident["kind"] == "FALL" else "LONG_LIE"
 
     def _set(self, st, t, reason):
         if st != self.state:
             self.state, self.since = st, t
         self.reason = reason
+
+    def _finish(self, out):
+        out.update(state=self.state, label=STATES[self.state], level=LEVEL[self.state], reason=self.reason,
+                   alarm=self.state in ("FALL", "LONG_LIE", "ESCALATED"),
+                   incident=dict(self.incident) if self.incident else None)
+        self.last = out
+        return out
 
     def _slope(self):
         h = self.hist
