@@ -1,0 +1,41 @@
+{"t": 0.0, "frame": 0, "kind": "prep", "step": 0, "id": "stand_front", "attempt": 1}
+{"t": 6.17, "frame": 137, "kind": "pause"}
+{"t": 97.701, "frame": 2094, "kind": "resume"}
+{"t": 98.558, "frame": 2111, "kind": "hold", "step": 0, "id": "stand_front", "attempt": 1}
+{"t": 108.596, "frame": 2334, "kind": "step_done", "step": 0}
+{"t": 108.596, "frame": 2334, "kind": "prep", "step": 1, "id": "stand_side", "attempt": 1}
+{"t": 114.632, "frame": 2471, "kind": "hold", "step": 1, "id": "stand_side", "attempt": 1}
+{"t": 124.643, "frame": 2700, "kind": "step_done", "step": 1}
+{"t": 124.644, "frame": 2700, "kind": "prep", "step": 2, "id": "sit_front", "attempt": 1}
+{"t": 130.603, "frame": 2834, "kind": "pause"}
+{"t": 135.626, "frame": 2945, "kind": "resume"}
+{"t": 137.691, "frame": 2991, "kind": "hold", "step": 2, "id": "sit_front", "attempt": 1}
+{"t": 147.727, "frame": 3219, "kind": "step_done", "step": 2}
+{"t": 147.727, "frame": 3219, "kind": "prep", "step": 3, "id": "sit_side", "attempt": 1}
+{"t": 148.908, "frame": 3247, "kind": "pause"}
+{"t": 155.692, "frame": 3398, "kind": "resume"}
+{"t": 162.515, "frame": 3554, "kind": "hold", "step": 3, "id": "sit_side", "attempt": 1}
+{"t": 172.559, "frame": 3782, "kind": "step_done", "step": 3}
+{"t": 172.56, "frame": 3782, "kind": "prep", "step": 4, "id": "squat_front", "attempt": 1}
+{"t": 173.453, "frame": 3803, "kind": "pause"}
+{"t": 202.712, "frame": 4464, "kind": "redo", "step": 4, "attempt": 1}
+{"t": 202.713, "frame": 4464, "kind": "prep", "step": 4, "id": "squat_front", "attempt": 2}
+{"t": 203.871, "frame": 4490, "kind": "redo", "step": 4, "attempt": 2}
+{"t": 203.872, "frame": 4490, "kind": "prep", "step": 4, "id": "squat_front", "attempt": 3}
+{"t": 204.831, "frame": 4511, "kind": "redo", "step": 4, "attempt": 3}
+{"t": 204.831, "frame": 4511, "kind": "prep", "step": 4, "id": "squat_front", "attempt": 4}
+{"t": 205.629, "frame": 4528, "kind": "redo", "step": 4, "attempt": 4}
+{"t": 205.629, "frame": 4528, "kind": "prep", "step": 4, "id": "squat_front", "attempt": 5}
+{"t": 207.484, "frame": 4570, "kind": "pause"}
+{"t": 209.389, "frame": 4608, "kind": "back", "step": 4}
+{"t": 209.389, "frame": 4608, "kind": "prep", "step": 3, "id": "sit_side", "attempt": 2}
+{"t": 210.236, "frame": 4626, "kind": "back", "step": 3}
+{"t": 210.236, "frame": 4626, "kind": "prep", "step": 2, "id": "sit_front", "attempt": 2}
+{"t": 212.149, "frame": 4669, "kind": "back", "step": 2}
+{"t": 212.15, "frame": 4669, "kind": "prep", "step": 1, "id": "stand_side", "attempt": 2}
+{"t": 213.481, "frame": 4700, "kind": "back", "step": 1}
+{"t": 213.481, "frame": 4700, "kind": "prep", "step": 0, "id": "stand_front", "attempt": 2}
+{"t": 218.918, "frame": 4820, "kind": "skip", "step": 0}
+{"t": 218.918, "frame": 4820, "kind": "prep", "step": 1, "id": "stand_side", "attempt": 3}
+{"t": 220.085, "frame": 4846, "kind": "skip", "step": 1}
+{"t": 220.085, "frame": 4846, "kind": "prep", "step": 2, "id": "sit_front", "attempt": 3}

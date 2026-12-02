@@ -29,3 +29,73 @@ NvMapMemHandleAlloc: error 0
 NvMapMemAllocInternalTagged: 1075072515 error 12
 NvMapMemHandleAlloc: error 0
 === 2026-12-01 17:48:54 stop
+=== 2026-12-02 11:31:17 start
+모드: pose_stream.py
+detect+collect mode: models/yolo11s-pose.pt on http://127.0.0.1:8080/
+NvMapMemAllocInternalTagged: 1075072515 error 12
+NvMapMemHandleAlloc: error 0
+NvMapMemAllocInternalTagged: 1075072515 error 12
+NvMapMemHandleAlloc: error 0
+Exception in thread Thread-2 (_loop):
+Traceback (most recent call last):
+  File "/usr/lib/python3.10/threading.py", line 1016, in _bootstrap_inner
+    self.run()
+  File "/usr/lib/python3.10/threading.py", line 953, in run
+    self._target(*self._args, **self._kwargs)
+  File "/home/jorin/room_monitor/pose_stream.py", line 83, in _loop
+    r = self.model.predict(f, imgsz=a.imgsz, conf=a.conf, device=0, verbose=False)[0]
+  File "/home/jorin/room_monitor/.venv/lib/python3.10/site-packages/ultralytics/engine/model.py", line 569, in predict
+    return current.predict_cli(source, cfg=cfg) if is_cli else current(source=source, stream=stream, cfg=cfg)
+  File "/home/jorin/room_monitor/.venv/lib/python3.10/site-packages/ultralytics/engine/predictor.py", line 271, in __call__
+    return list(self.stream_inference(source, model, *args, **kwargs))  # merge list of Results into one
+  File "/home/jorin/room_monitor/.venv/lib/python3.10/site-packages/torch/utils/_contextlib.py", line 38, in generator_context
+    response = gen.send(None)
+  File "/home/jorin/room_monitor/.venv/lib/python3.10/site-packages/ultralytics/engine/predictor.py", line 428, in stream_inference
+    self.model.warmup(im=im)
+  File "/home/jorin/room_monitor/.venv/lib/python3.10/site-packages/ultralytics/nn/autobackend.py", line 397, in warmup
+    self.forward(im)  # warmup model
+  File "/home/jorin/room_monitor/.venv/lib/python3.10/site-packages/ultralytics/nn/autobackend.py", line 352, in forward
+    y = self.backend.forward(im, **forward_kwargs)
+  File "/home/jorin/room_monitor/.venv/lib/python3.10/site-packages/ultralytics/nn/backends/pytorch.py", line 97, in forward
+    return self.model(im, augment=augment, embed=embed, **kwargs)
+  File "/home/jorin/room_monitor/.venv/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1773, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+  File "/home/jorin/room_monitor/.venv/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1784, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/home/jorin/room_monitor/.venv/lib/python3.10/site-packages/ultralytics/nn/tasks.py", line 163, in forward
+    return self.predict(x, *args, **kwargs)
+  File "/home/jorin/room_monitor/.venv/lib/python3.10/site-packages/ultralytics/nn/tasks.py", line 180, in predict
+    return self._predict_once(x, profile, embed)
+  File "/home/jorin/room_monitor/.venv/lib/python3.10/site-packages/ultralytics/nn/tasks.py", line 202, in _predict_once
+    x = m(x)  # run
+  File "/home/jorin/room_monitor/.venv/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1773, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+  File "/home/jorin/room_monitor/.venv/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1784, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/home/jorin/room_monitor/.venv/lib/python3.10/site-packages/ultralytics/nn/modules/block.py", line 1503, in forward
+    b = self.m(b)
+  File "/home/jorin/room_monitor/.venv/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1773, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+  File "/home/jorin/room_monitor/.venv/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1784, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/home/jorin/room_monitor/.venv/lib/python3.10/site-packages/torch/nn/modules/container.py", line 244, in forward
+    input = module(input)
+  File "/home/jorin/room_monitor/.venv/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1773, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+  File "/home/jorin/room_monitor/.venv/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1784, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/home/jorin/room_monitor/.venv/lib/python3.10/site-packages/ultralytics/nn/modules/block.py", line 1392, in forward
+    x = x + self.attn(x) if self.add else self.attn(x)
+  File "/home/jorin/room_monitor/.venv/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1773, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+  File "/home/jorin/room_monitor/.venv/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1784, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/home/jorin/room_monitor/.venv/lib/python3.10/site-packages/ultralytics/nn/modules/block.py", line 1341, in forward
+    attn = ((q * self.scale).transpose(-2, -1) @ k).softmax(dim=-1)
+RuntimeError: CUDA error: CUBLAS_STATUS_ALLOC_FAILED when calling `cublasCreate(handle)`
+=== 2026-12-02 11:31:59 stop
+=== 2026-12-02 11:32:01 start
+모드: pose_stream.py
+[ WARN:0@2.596] global cap.cpp:215 open VIDEOIO(V4L2): backend is generally available but can't be used to capture by name
+[ WARN:0@3.096] global cap.cpp:215 open VIDEOIO(V4L2): backend is generally available but can't be used to capture by name
+detect+collect mode: models/yolo11s-pose.pt on http://127.0.0.1:8080/
