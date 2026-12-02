@@ -28,6 +28,8 @@ ap.add_argument("--local", default="http://127.0.0.1:8080", help="pose_stream.py
 ap.add_argument("--device", default="room-101", help="관제센터 devices.json 의 기기 ID")
 ap.add_argument("--api-key", default="", help="관제센터 --api-key 를 쓴 경우")
 ap.add_argument("--interval", type=float, default=2.0, help="하트비트 간격(초)")
+ap.add_argument("--include-old", action="store_true",
+                help="중계를 켜기 전에 생긴(아직 열려 있는) 사건도 관제센터로 보냄. 기본은 켠 뒤 생긴 사건만")
 a = ap.parse_args()
 
 
@@ -90,8 +92,17 @@ pending = {}                   # 전송 실패해서 다시 보낼 사건 id →
 lock = threading.Lock()
 
 
+START = time.time()
+
+
+def is_old(ev):
+    return not a.include_old and (ev.get("created_ts") or 0) < START and ev["id"] not in forwarded
+
+
 def forward(ev, change):
     eid = ev["id"]
+    if is_old(ev):   # 중계 켜기 전 사건(조원 테스트 등)은 기본으로 보내지 않음
+        return
     body = {"device_id": a.device, "change": change, "event": ev}
     if eid not in forwarded and ev.get("snapshot"):
         try:   # 관제센터가 처음 받을 때만 스냅샷 첨부 (젯슨 로컬 API에서 읽음)
@@ -182,7 +193,7 @@ synced = {}   # 사건 id → 젯슨에 반영한 관제센터 상태
 
 def sync_back(e):
     eid, st = e.get("id", ""), e.get("status")
-    if not eid.startswith("EVT-") or e.get("device_id") != a.device:
+    if not eid.startswith("EVT-") or e.get("device_id") != a.device or eid not in forwarded:
         return
     act = CC_TO_JETSON.get(st)
     if not act or synced.get(eid) == st:
@@ -219,7 +230,8 @@ def cc_stream_loop():
 
 
 if __name__ == "__main__":
-    log("cc_bridge 시작 · 젯슨:", a.local, "· 관제센터:", cc_url() or "(주소 없음)", "· 기기:", a.device)
+    log("cc_bridge 시작 · 젯슨:", a.local, "· 관제센터:", cc_url() or "(주소 없음)", "· 기기:", a.device,
+        "· 대상:", "열린 사건 전부" if a.include_old else "지금부터 생기는 사건")
     for fn in (local_events_loop, retry_loop, heartbeat_loop, cc_stream_loop):
         threading.Thread(target=fn, daemon=True).start()
     try:
