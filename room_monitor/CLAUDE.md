@@ -30,5 +30,22 @@
   - VS Code 없이 볼 때: `ssh -N -L 8080:127.0.0.1:8080 jorin@<젯슨IP>` 후 `http://localhost:8080`
 - **포트 전달은 VS Code 창마다 따로 걸린다.** 다른 창(예: `~/my_project`를 연 창)에서 서버를 켰다면 그 창에만 전달이 걸려 있다. 서버는 어느 창에서 켜든 `~/room_monitor`의 같은 프로세스 하나다.
 
+## 데이터 수집 프로그램 (2026-12-02 업데이트, schema 2)
+- 구성: `pose_stream.py`(서버) · `collect.py`(세션·저장) · `scenarios.py`(시나리오 24개 + 기본 자세 12개) · `posture.py`(1차 자세 판단, 수정 안 함) · `web/detect.html`(촬영 화면) · `web/review.html`(검토 화면)
+- 촬영 화면: `http://localhost:8080` / 검토 화면(실제 동작 구간 수정): `http://localhost:8080/review`
+- 모델: `--model auto`(기본). `models/yolo11s-pose.engine`(TensorRT FP16)을 시험 추론해 보고, 실패하면 `models/yolo11s-pose.pt`로 자동 복구. `/health`의 `model=`과 화면 상단에 표시된다.
+  2026-12-02 비교(200프레임): 인원수 100% 일치, 관절 평균 오차 2.4px, 지연 33.2→28.5ms.
+- 저장: `recordings/collect_<시각>_<피험자ID>/` = raw.mp4, frames.csv, keypoints.jsonl, events.jsonl, meta.json, summary.json, (검토 후) annotations.json. 필드 설명은 `collect.py` 맨 위 주석에 있다.
+  - 라벨 분리: `scenario`/`cls`(시나리오) · `label`(구간 실제 자세, 타이머 예정값) · `pred`/`pred_smooth`(AI) · `act`(촬영자 M 표시) — 섞지 않는다.
+  - 타이머 구간은 예정값이다. 실제 동작 구간은 `annotations.json` → `summary.json`의 `marks` 순으로 우선한다.
+- 품질 검사: `.venv/bin/python tools/check_recording.py recordings/<폴더>` (읽기 전용)
+- 모델 비교: 서버를 끈 뒤 `.venv/bin/python tools/compare_models.py <영상.mp4>`
+- 진행률 목표: `cfg/collect_targets.json` (시나리오당 횟수, 기본 5 → 24×5=120). 화면에서 바꿀 수 있다.
+- 촬영 데이터(`recordings/`)는 개인·생체 데이터이므로 GitHub 자동 업로드에서 제외되어 있다. 이 제외를 풀지 않는다.
+- 2026-12-01 이전(schema 1) 데이터는 영상 저장 FPS가 25로 고정되어 영상 시간이 실제와 다르다(예: 560초 → 497초). 시간은 keypoints.jsonl의 `t`를 기준으로 쓴다. 기존 파일은 수정하지 않는다.
+- 서버 재시작 전에는 `/health`의 `rec=off`(촬영 중 아님)를 반드시 확인한다.
+- 낙상 모사 시나리오는 **데이터 수집용**이다. 낙상 자동 판단은 아직 구현되지 않았다.
+
 ## 알려진 문제
+- Jetson 부팅 직후 첫 실행에서 `CUBLAS_STATUS_ALLOC_FAILED`가 날 수 있다(GPU 메모리). 서버는 모델 로딩을 2번 시도한다. 그래도 실패하면 `cam.sh restart detect`로 다시 시작한다. GPU를 쓰는 다른 프로그램(벤치마크, 모델 비교 등)과 동시에 실행하지 않는다.
 - `myprogram.service`(예전 라인트레이싱 `~/my_project/save_image.py`)가 약 3초마다 크래시·재시작하며 `/dev/video0`을 잠깐씩 잡는다. `cam.sh start`가 최대 8초까지 기다렸다가 카메라를 잡는다. 근본 해결(`sudo systemctl disable --now myprogram.service`)은 사용자 승인을 받은 뒤 사용자가 직접 실행한다.
