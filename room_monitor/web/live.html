@@ -313,7 +313,7 @@ async function tick(){
   $('#newlab').textContent = STATES[S]||S; $('#newwhy').textContent = F.reason || '';
   const inc = F.incident;
   $('#timer').innerHTML = (F.lie_s>0?`바닥 누움 지속 <b>${f1(F.lie_s,1)}초</b> · `:'') + (F.low_s>0?`바닥 높이 유지 ${f1(F.low_s,1)}초 · `:'')
-    + (inc&&!inc.recovered?`사건 #${inc.seq} ${inc.kind==='FALL'?'낙상 의심':'장시간 누움'} ${inc.stage}단계`:'') + (F.missing_s?` · 관절 미검출 ${F.missing_s}초`:'');
+    + (inc&&!inc.recovered?`사건 #${inc.seq} ${inc.kind==='FALL'?'낙상 의심':'장시간 누움'} ${inc.stage}단계`:'') + (F.missing_s && F.alarm?` · 경고 유지 중 관절 미검출 ${F.missing_s}초`:'');
   Object.keys(STATES).forEach(x=>{const e=$('#st_'+x); if(!e) return; const on=x===S; e.classList.toggle('on',on); e.style.background=on?LVCOL[LEVELS[x]]:''; });
   const C = F.criteria||{};
   $('#crit').innerHTML = Object.entries(C).map(([k,c])=>`<div><span class="m ${c.ok?'y':'n'}">${c.ok?'✓':'✗'}</span><span>${c.txt}</span><span class="v">${c.val!=null?c.val+(c.thr!=null?' / '+c.thr:''):''}</span></div>`).join('');

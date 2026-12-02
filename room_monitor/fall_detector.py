@@ -121,6 +121,15 @@ class FallDetector:
         self.change_until = 0.0
         self.last = {}
 
+    def edit_boundary(self):
+        """편집 영상 경계(저장 데이터 재생): 경계를 넘는 속도·바닥 높이·누움 시간 계산을 끊는다.
+        진행 중인 사건과 서 있는 기준은 유지한다 (경계에서 가짜 급하강·가짜 누움 지속이 생기지 않게)."""
+        self.hist.clear()
+        self.last_descent, self.peak_v = None, 0.0
+        self.in_low, self.low_start, self.low_s = False, None, 0.0
+        self.lie_s, self.lie_off_t, self.upright_s = 0.0, None, 0.0
+        self.last_t, self.missing_since, self.change_until = None, None, 0.0
+
     # ------------------------------------------------------------------ 사건
     def _open(self, kind, t, reason, stage=1):
         if self.incident and not self.incident["recovered"]:

@@ -53,6 +53,7 @@ class EventManager:
         self.last_save = 0.0
         self.cam_lost_logged = False
         self.wake = threading.Event()
+        self.context = {}          # 사람 수행 시나리오(S1~S5) 실행 중이면 {'scenario': 'S2', 'drill': True}
         threading.Thread(target=self._push_loop, daemon=True).start()
 
     # ------------------------------------------------------------------ 저장
@@ -99,27 +100,31 @@ class EventManager:
         return {k: v for k, v in ev.items() if not k.startswith("_")}
 
     # ------------------------------------------------------------------ 검출 결과 반영 (검출 루프에서 매 프레임)
-    def on_detector(self, out, snapshot_fn=None, cam_ok=True):
+    def on_detector(self, out, snapshot_fn=None, cam_ok=True, source="camera", meta=None):
+        """source: 'camera'(실제 카메라) 또는 'replay:<실행ID>'(저장 데이터 재생). meta: 시나리오 번호·클립·영상 내 시각."""
         inc = out.get("incident")
+        meta = dict(meta or {})
+        if source == "camera" and self.context:
+            meta = dict(self.context, **meta)
         with self.lock:
             if not cam_ok:
-                for ev in self._open_events():
+                for ev in self._open_events(source):
                     if ev["sensor_status"] != "camera_lost":
                         ev["sensor_status"] = "camera_lost"
                         ev["sensor_note"] = "경고 상태에서 카메라 연결 끊김 — 현재 상황 확인 불가"
                         self._publish(ev, "camera_lost")
                 return
-            for ev in self._open_events():
+            for ev in self._open_events(source):
                 if ev["sensor_status"] == "camera_lost":
                     ev["sensor_status"] = "recovered" if ev["recovered"] else "active"
                     ev["sensor_note"] = "카메라 다시 연결됨"
                     self._publish(ev, "camera_restored")
             if not inc:
                 return
-            eid = self.by_seq.get(inc["seq"])
+            eid = self.by_seq.get((source, inc["seq"]))
             if eid is None:
-                ev = self._create(inc, out, snapshot_fn)
-                self.by_seq[inc["seq"]] = ev["id"]
+                ev = self._create(inc, out, snapshot_fn, source=source, meta=meta)
+                self.by_seq[(source, inc["seq"])] = ev["id"]
                 return
             ev = self.events.get(eid)
             if ev is None or ev["admin"]["status"] in ("resolved", "false_alarm"):
@@ -128,6 +133,8 @@ class EventManager:
                 ev.update(stage=inc["stage"], stage_reason=inc.get("stage_reason", ""), escalated=time.strftime("%F %T"))
                 self._metrics(ev, out)
                 self._publish(ev, "escalated")
+            if meta.get("video_time_s") is not None:
+                ev["video_time_last_s"] = meta["video_time_s"]
             if inc["recovered"] and not ev["recovered"]:
                 ev.update(recovered=True, recovered_at=time.strftime("%F %T"), sensor_status="recovered",
                           sensor_note="서기 자세 유지 → 정상 자세 복귀 (사건 처리는 관리자 확인 필요)")
@@ -136,15 +143,16 @@ class EventManager:
                 self._metrics(ev, out)
                 self._publish(ev, "lie_time")
 
-    def _open_events(self):
-        return [e for e in self.events.values() if e["admin"]["status"] not in ("resolved", "false_alarm")]
+    def _open_events(self, source=None):
+        return [e for e in self.events.values() if e["admin"]["status"] not in ("resolved", "false_alarm")
+                and (source is None or e.get("source", "camera") == source)]
 
     def _metrics(self, ev, out):
         r = lambda v, d=2: None if v is None else round(float(v), d)
         ev.update(lie_s=r(out.get("lie_s"), 1), torso_deg=r(out.get("torso_deg"), 0), hip_v=r(out.get("hip_v")),
                   hip_drop=r(out.get("hip_drop")), posture=out.get("posture"), location=out.get("location"))
 
-    def _create(self, inc, out, snapshot_fn, kind=None, test=False):
+    def _create(self, inc, out, snapshot_fn, kind=None, test=False, source="camera", meta=None):
         now = time.time()
         eid = time.strftime("EVT-%Y%m%d-%H%M%S-", time.localtime(now)) + uuid.uuid4().hex[:4]
         kind = kind or inc["kind"]
@@ -156,7 +164,12 @@ class EventManager:
                   delivery=dict(pull=dict(status="waiting", received_at=None, received_ts=None, by=None),
                                 push=dict(status="disabled" if not self.cfg.get("webhook_url") else "pending",
                                           attempts=0, last_error=None, delivered_at=None, delivered_ts=None, next_try=now)),
-                  admin=dict(status="new", status_ko=ADMIN_KO["new"], history=[]))
+                  admin=dict(status="new", status_ko=ADMIN_KO["new"], history=[]),
+                  source="replay" if source.startswith("replay") else source,
+                  source_ko={"camera": "실제 카메라", "replay": "저장 데이터 재생(시나리오)"}.get(source.split(":")[0], source),
+                  scenario=(meta or {}).get("scenario"), clip=(meta or {}).get("clip"),
+                  video_time_s=(meta or {}).get("video_time_s"), drill=bool((meta or {}).get("drill")))
+        ev["test"] = bool(test or source.startswith("replay") or (meta or {}).get("test"))
         self._metrics(ev, out)
         if snapshot_fn:
             try:

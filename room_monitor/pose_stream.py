@@ -15,6 +15,7 @@ YOLO Pose → 1차 자세 판단(posture.py) → 수집 세션 기록(collect.py
            GET  /api/fall/config, /api/events[?open=1&n=], /api/events/stream (SSE), /api/events/<id>/snapshot.jpg, /api/control/config
            POST /api/fall/params, /api/fall/reset, /api/floor_roi, /api/events/<id>/received, /api/events/<id>/action,
                 /api/events/test, /api/control/config
+           시나리오: GET /api/scenarios, /api/scenario/state, /replay/stream · POST /api/scenario/{start,pause,stop,restart,sequence}
            기존 자세 판단·데이터 수집 기록 형식은 바꾸지 않았다.
 """
 import argparse, glob, json, os, threading, time, urllib.parse
@@ -24,10 +25,12 @@ import numpy as np
 from ultralytics import YOLO
 import posture, collect, scenarios
 import fall_detector, fall_detector_v1, live_test, events   # 개선 판단 v2 + v1(비교) + 테스트 기록 + 사건/관제 연동
+import scenario_player   # S1~S10 시나리오 (S1~S5 사람 수행 실시간, S6~S10 저장 데이터 재생)
 import queue
 
-FALL_CFG = os.path.join(HERE, "cfg", "fall_params.json")
-ROI_CFG = os.path.join(HERE, "cfg", "floor_roi.json")
+_HERE0 = os.path.dirname(os.path.abspath(__file__))
+FALL_CFG = os.path.join(_HERE0, "cfg", "fall_params.json")
+ROI_CFG = os.path.join(_HERE0, "cfg", "floor_roi.json")
 
 
 def _load_json(path, default):
@@ -478,6 +481,26 @@ class H(BaseHTTPRequestHandler):
         elif p == "/api/test/catalog":
             self._json({"tests": live_test.TESTS, "params": det.fall.p, "states": fall_detector.STATES,
                         "version": fall_detector.VERSION})
+        elif p == "/api/scenarios":
+            self._json({"scenarios": scen.catalog()})
+        elif p == "/api/scenario/state":
+            self._json(scen.snapshot())
+        elif p == "/replay/stream":
+            self.send_response(200)
+            self.send_header("Content-Type", "multipart/x-mixed-replace; boundary=frame")
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            seq = 0
+            try:
+                while True:
+                    jpg, seq = scen.replay_frame(seq)
+                    if jpg is None:
+                        time.sleep(0.3)
+                        continue
+                    self.wfile.write(b"--frame\r\nContent-Type: image/jpeg\r\nContent-Length: "
+                                     + str(len(jpg)).encode() + b"\r\n\r\n" + jpg + b"\r\n")
+            except (BrokenPipeError, ConnectionResetError):
+                pass
         elif p == "/api/fall/config":
             self._json({"version": fall_detector.VERSION, "params": det.fall.p, "defaults": fall_detector.DEFAULTS,
                         "roi": det.fall.roi, "states": fall_detector.STATES, "levels": fall_detector.LEVEL})
@@ -609,6 +632,21 @@ class H(BaseHTTPRequestHandler):
             inc = det.fall.incident
             before = [inc["seq"]] if inc else []
             self._json(lt.start(str(body.get("test", "")), body.get("tester", ""), body.get("note", ""), seqs_before=before))
+        elif p == "/api/scenario/start":
+            if sess.active and str(body.get("id", "")) in ("S1", "S2", "S3", "S4", "S5"):
+                return self._json({"ok": False, "msg": "데이터 수집 촬영 중에는 사람 수행 시나리오를 시작할 수 없습니다"})
+            self._json(scen.start(str(body.get("id", ""))))
+        elif p == "/api/scenario/pause":
+            self._json(scen.pause(bool(body.get("on", True))))
+        elif p == "/api/scenario/stop":
+            self._json(scen.stop())
+        elif p == "/api/scenario/restart":
+            self._json(scen.restart())
+        elif p == "/api/scenario/sequence":
+            ids = [str(x) for x in body.get("ids", [])][:10]
+            if sess.active and any(i in ("S1", "S2", "S3", "S4", "S5") for i in ids):
+                return self._json({"ok": False, "msg": "데이터 수집 촬영 중에는 사람 수행 시나리오를 포함할 수 없습니다"})
+            self._json(scen.sequence(ids))
         elif p == "/api/fall/params":
             det.fall.set_params(**{k: v for k, v in body.items() if k in fall_detector.DEFAULTS})
             _save_json(FALL_CFG, {k: det.fall.p[k] for k in fall_detector.DEFAULTS if det.fall.p[k] != fall_detector.DEFAULTS[k]})
@@ -659,6 +697,7 @@ model, model_path, model_tried = load_model()
 sess = collect.Session(REC)
 ev = events.EventManager(algo_version=fall_detector.VERSION, params_fn=lambda: dict(det.fall.p))
 lt = live_test.LiveTest(events=ev, version_fn=lambda: (dict(det.fall.p), fall_detector.VERSION))
+scen = scenario_player.Manager(ev)
 g = Grabber(on_frame=sess.on_cam_frame)
 det = Detector(g, sess, model, model_path)
 print(f"detect+collect mode: {model_path} on http://{a.host}:{a.port}/", flush=True)

@@ -49,3 +49,15 @@
 ## 알려진 문제
 - Jetson 부팅 직후 첫 실행에서 `CUBLAS_STATUS_ALLOC_FAILED`가 날 수 있다(GPU 메모리). 서버는 모델 로딩을 2번 시도한다. 그래도 실패하면 `cam.sh restart detect`로 다시 시작한다. GPU를 쓰는 다른 프로그램(벤치마크, 모델 비교 등)과 동시에 실행하지 않는다.
 - `myprogram.service`(예전 라인트레이싱 `~/my_project/save_image.py`)가 약 3초마다 크래시·재시작하며 `/dev/video0`을 잠깐씩 잡는다. `cam.sh start`가 최대 8초까지 기다렸다가 카메라를 잡는다. 근본 해결(`sudo systemctl disable --now myprogram.service`)은 사용자 승인을 받은 뒤 사용자가 직접 실행한다.
+
+## 낙상 판단 v2 · 관제 연동 (2026-12-02 추가)
+- 판단: `fall_detector.py` v2 = 경로 A 급하강 낙상 의심 + 경로 B 장시간 바닥 누움(3/10/30초). v1 은 `fall_detector_v1.py`(비교용, `/live` 비교 탭).
+  경로 A 값은 `analysis/optimize_v2.py`(개발 데이터·사람 단위 4겹)로 선정. 바꾸면 그 스크립트를 다시 돌려 근거를 남긴다.
+- 화면: `http://localhost:8080/live` — 개선 판단(v2)·비교·실시간 테스트·설정(바닥 영역·누움 시간·관제 연동).
+  카메라를 옮기면 설정 탭에서 **바닥 영역을 다시 지정**한다(`cfg/floor_roi.json`). 누움 시간은 `cfg/fall_params.json`.
+- 사건·관제: `events.py`. 저장 `events/`(GitHub 업로드 제외). API: GET `/api/events`, `/api/events/stream`(SSE),
+  POST `/api/events/<id>/received`·`/action`(acknowledged/responding/resolved/false_alarm), `/api/events/test`(시험 이벤트, test=true).
+  웹훅은 `cfg/control_center.json` 의 webhook_url (2xx 응답일 때만 전달 성공, 실패 시 5회 재시도).
+- 응급관제센터 GUI 본체는 노트북·팀원 PC 에 있다(Jetson 에 없음). 새로 만들지 말고 위 API 로 연결한다.
+- 실시간 테스트 결과: `live_tests/live_tests.jsonl`. 1분 시나리오 녹화: `live_runs/run_scenario.py S1~S5`.
+- 프로세스를 끌 때 `pkill -f <패턴>`을 쓰지 않는다(Claude 셸 자신의 명령줄과 일치해 셸이 종료됨). PID 로 종료한다.
