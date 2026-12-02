@@ -1,0 +1,196 @@
+{
+ "schema": 2,
+ "scenario": "S12",
+ "name": "비틀거리며 걷기 → 앞으로 넘어짐",
+ "kind": "live_recording",
+ "subject": "",
+ "note": "",
+ "started": "2026-12-02 18:13:06",
+ "finished": "2026-12-02 18:14:11",
+ "planned_s": 60,
+ "duration_s": 60.0,
+ "stopped_early": false,
+ "stop_reason": null,
+ "auto_pass": true,
+ "checks": [
+  {
+   "kind": "no_fall",
+   "window": [
+    0,
+    20
+   ],
+   "expect": "비틀거리며 걷는 동안 경고 없음",
+   "ok": true,
+   "detail": "경고 없음"
+  },
+  {
+   "kind": "fall",
+   "window": [
+    20,
+    40
+   ],
+   "expect": "넘어짐 → '낙상 의심'",
+   "ok": true,
+   "detail": "25.7초에 '낙상 의심' 시작 (단계 시작 후 5.7초)"
+  },
+  {
+   "kind": "state:RECOVERED",
+   "window": [
+    46,
+    62
+   ],
+   "expect": "일어나 2초 서 있으면 '정상 자세 복귀'",
+   "ok": true,
+   "detail": "57.6초에 'RECOVERED'"
+  }
+ ],
+ "state_sequence": [
+  [
+   0.01,
+   "CHANGE"
+  ],
+  [
+   0.24,
+   "NORMAL"
+  ],
+  [
+   8.7,
+   "CHANGE"
+  ],
+  [
+   11.04,
+   "NORMAL"
+  ],
+  [
+   21.84,
+   "CHANGE"
+  ],
+  [
+   22.67,
+   "DESCENT"
+  ],
+  [
+   25.67,
+   "FALL"
+  ],
+  [
+   57.56,
+   "RECOVERED"
+  ]
+ ],
+ "first_fall_s": 25.67,
+ "max_lie_s": 0.27,
+ "max_persons": 2,
+ "events": [
+  {
+   "id": "EVT-20261202-181336-c6ac",
+   "kind": "FALL",
+   "stage": 1,
+   "recovered": true,
+   "admin": "new",
+   "delivery": {
+    "pull": {
+     "status": "waiting",
+     "received_at": null,
+     "received_ts": null,
+     "by": null
+    },
+    "push": {
+     "status": "disabled",
+     "attempts": 0,
+     "last_error": null,
+     "delivered_at": null,
+     "delivered_ts": null,
+     "next_try": 1796202816.7895544
+    }
+   }
+  }
+ ],
+ "algo_v2": "v2.0",
+ "params_v2": {
+  "kp_thr": 0.5,
+  "v_fall": 0.8,
+  "low_drop": 1.0,
+  "low_hyst": 0.0,
+  "alt_hip": 0.4,
+  "alt_head": 1.2,
+  "alt_box": 0.45,
+  "dwell": 3.0,
+  "window": 3.0,
+  "lie_watch": 3.0,
+  "lie_long": 10.0,
+  "lie_escalate": 30.0,
+  "lie_torso": 60.0,
+  "lie_box": 0.45,
+  "lie_drop": 0.6,
+  "alert_unknown_location": true,
+  "recover": 2.0,
+  "unknown_after": 1.0,
+  "gap_max": 0.5,
+  "grace": 5.0,
+  "ref_max_age": 120.0,
+  "change_v": 0.5
+ },
+ "floor_roi": null,
+ "steps": [
+  [
+   0,
+   6,
+   "서 있기 (기준 자세)"
+  ],
+  [
+   6,
+   20,
+   "좌우로 휘청이며 매트 쪽으로 천천히 걷기"
+  ],
+  [
+   20,
+   26,
+   "발이 걸린 듯 무릎을 먼저 꿇고 손을 짚으며 앞으로 엎드리기"
+  ],
+  [
+   26,
+   46,
+   "엎드린 채 움직이지 않기"
+  ],
+  [
+   46,
+   54,
+   "천천히 일어나기"
+  ],
+  [
+   54,
+   60,
+   "서 있기"
+  ]
+ ],
+ "expect": [
+  [
+   "no_fall",
+   0,
+   20,
+   "비틀거리며 걷는 동안 경고 없음"
+  ],
+  [
+   "fall",
+   20,
+   40,
+   "넘어짐 → '낙상 의심'"
+  ],
+  [
+   "state:RECOVERED",
+   46,
+   62,
+   "일어나 2초 서 있으면 '정상 자세 복귀'"
+  ]
+ ],
+ "video": {
+  "file": "raw.mp4",
+  "frames": 1949,
+  "container_fps": 30.31,
+  "measured_fps": 29.945,
+  "real_seconds": 65.05
+ },
+ "keypoint_rows": 1760,
+ "note2": "자동 판정은 단계 시간표 구간과 실제 판단 상태 비교. 수행자가 안내와 다르게 움직였다면 raw.mp4 를 보고 판단"
+}
