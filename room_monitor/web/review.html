@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>촬영 데이터 검토</title>
+<style>
+:root{--bg:#0e1116;--card:#161a22;--card2:#1c212b;--line:#2a303c;--text:#e9ecf2;--muted:#8a93a6;--ok:#3ddc84;--warn:#ffb020;--bad:#ff5468;--acc:#5aa9ff}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:"Pretendard","Malgun Gothic","Noto Sans KR",system-ui,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+.wrap{max-width:1500px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:0 0 12px}
+.grid{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:16px}
+@media (max-width:1000px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.card h2{margin:0 0 10px;font-size:13px;color:var(--muted);font-weight:600}
+select,input,textarea{background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{padding:6px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{color:var(--muted);font-size:12px}
+tr.take{cursor:pointer} tr.take:hover td{background:#1a2030} tr.sel td{background:#1d2a3d}
+.tablewrap{overflow:auto;max-height:70vh}
+.q{font-weight:700;font-size:12px;padding:2px 7px;border-radius:6px}
+.q.ok{background:#123522;color:var(--ok)} .q.low{background:#3a1820;color:#ffb3be} .q.occlusion_test{background:#2a2140;color:#d6c6ff}
+.btn{border:1px solid var(--line);background:var(--card2);padding:8px 12px;border-radius:10px;cursor:pointer;font-weight:600}
+.btn.primary{background:var(--acc);border-color:var(--acc);color:#06121f}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.muted{color:var(--muted)}
+img{width:100%;max-width:800px;border-radius:10px;background:#000;display:block}
+input[type=range]{width:100%;max-width:800px}
+.tl{position:relative;height:26px;max-width:800px;background:var(--card2);border-radius:6px;overflow:hidden;margin-top:6px}
+.tl i{position:absolute;top:0;bottom:0}
+.act{background:#ff547066;border-left:2px solid var(--bad);border-right:2px solid var(--bad)}
+.segm{border-left:1px dashed #8a93a6;}
+.cursor{width:2px;background:#fff}
+.list{font-size:13px;line-height:1.8}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>촬영 데이터 검토 · 실제 동작 구간 수정</h1>
+  <div class="row" style="margin-bottom:12px">
+    <select id="sess" style="min-width:420px"></select>
+    <span class="muted" id="sessInfo"></span>
+  </div>
+  <div class="grid">
+    <section class="card">
+      <h2>촬영 시도(take) 목록</h2>
+      <div class="tablewrap"><table id="takes"></table></div>
+    </section>
+    <section class="card">
+      <div id="empty" class="muted">왼쪽에서 촬영 시도를 선택하세요. 원본 데이터(영상·관절)는 수정되지 않고, 수정 내용은 annotations.json 에만 저장됩니다.</div>
+      <div id="editor" class="hide">
+        <h2 id="takeTitle"></h2>
+        <img id="frame" alt="">
+        <input type="range" id="slider" min="1" max="1" value="1">
+        <div class="tl" id="tl"></div>
+        <div class="row" style="margin-top:8px">
+          <button class="btn" data-d="-30">-1초</button><button class="btn" data-d="-5">-5f</button><button class="btn" data-d="-1">-1f</button>
+          <b id="vnum" style="min-width:120px;text-align:center"></b>
+          <button class="btn" data-d="1">+1f</button><button class="btn" data-d="5">+5f</button><button class="btn" data-d="30">+1초</button>
+          <button class="btn" id="play">재생</button>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <button class="btn" id="setS">현재 프레임 = 동작 시작</button>
+          <button class="btn" id="setE">현재 프레임 = 동작 끝 (구간 추가)</button>
+          <button class="btn" id="clr">구간 모두 지우기</button>
+        </div>
+        <div class="list" id="acts"></div>
+        <div class="row" style="margin-top:8px">
+          <label><input type="checkbox" id="occ"> 의도적 가림 / 검출 실패 시험 (품질 경고와 별도로 분류)</label>
+          <label><input type="checkbox" id="bad"> 재촬영 필요 (진행률 집계에서 제외, 데이터는 보존)</label>
+        </div>
+        <div class="row" style="margin-top:8px"><input id="note" placeholder="메모" style="flex:1;min-width:240px"><button class="btn primary" id="save">저장</button><span id="saved" class="muted"></span></div>
+        <div class="list muted" id="takeInfo" style="margin-top:8px"></div>
+      </div>
+    </section>
+  </div>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let S = null, T = null, acts = [], pendingStart = null, timer = null;
+const qTxt = {ok:'양호', low:'품질 경고', occlusion_test:'가림 시험'};
+
+async function loadSessions(){
+  const r = await (await fetch('/api/sessions')).json();
+  $('#sess').innerHTML = r.sessions.map(s => `<option value="${esc(s.dir)}">${esc(s.dir)} · ${esc(s.subject || '')} · ${s.split === 'test' ? '최종검증' : '개발'} · ${esc(s.plan || 'basic')}${s.active ? ' (촬영 중)' : ''}${s.schema === 2 ? '' : ' (구버전)'}</option>`).join('');
+  const want = new URLSearchParams(location.search).get('dir');
+  if(want) $('#sess').value = want;
+  loadSession();
+}
+async function loadSession(){
+  const d = $('#sess').value; if(!d) return;
+  S = await (await fetch('/api/session?dir=' + encodeURIComponent(d))).json();
+  const v = S.summary.video || {};
+  $('#sessInfo').textContent = `영상 ${v.frames ?? '?'}프레임 · 실측 ${v.measured_fps ?? '?'}fps · 실제 ${v.real_seconds ?? S.summary.seconds ?? '?'}초 · 보정 ${v.fix ?? '-'}`;
+  $('#takes').innerHTML = '<tr><th>시나리오</th><th>시도</th><th>상태</th><th>품질</th><th>동작 구간</th><th>프레임</th></tr>' +
+    S.takes.map((t, i) => {
+      const a = t.ann ? t.ann.act : t.marks;
+      return `<tr class="take" data-i="${i}"><td>${esc(t.name)}</td><td>${t.attempt}${t.round > 1 ? ' ·R' + t.round : ''}</td><td>${esc(t.status || '-')}</td>
+      <td>${t.quality ? `<span class="q ${t.quality}">${qTxt[t.quality]}</span>` : '-'}${t.ann && t.ann.bad ? ' <span class="q low">재촬영</span>' : ''}</td>
+      <td>${a && a.length ? a.length + '구간' + (t.ann ? ' (수정됨)' : ' (촬영 중 표시)') : '<span class="muted">없음</span>'}</td><td class="muted">${t.vstart}–${t.vend}</td></tr>`;
+    }).join('');
+  document.querySelectorAll('tr.take').forEach(tr => tr.onclick = () => pick(+tr.dataset.i));
+  $('#editor').classList.add('hide'); $('#empty').classList.remove('hide');
+}
+function pick(i){
+  T = S.takes[i];
+  document.querySelectorAll('tr.take').forEach(tr => tr.classList.toggle('sel', +tr.dataset.i === i));
+  acts = JSON.parse(JSON.stringify((T.ann ? T.ann.act : T.marks) || []));
+  $('#occ').checked = T.ann ? T.ann.occlusion_test : !!T.occlusion_test;
+  $('#bad').checked = T.ann ? T.ann.bad : false;
+  $('#note').value = T.ann ? T.ann.note : '';
+  $('#saved').textContent = '';
+  $('#takeTitle').textContent = `${T.name} · 시도 ${T.attempt} · 영상 ${T.vstart}~${T.vend}`;
+  $('#takeInfo').innerHTML = (T.warnings && T.warnings.length ? '품질 경고: ' + T.warnings.map(esc).join(' / ') + '<br>' : '') +
+    '구간 시작 프레임: ' + Object.entries(T.segs).map(([k, v]) => `${esc(k)} ${v}`).join(' · ');
+  $('#slider').min = T.vstart; $('#slider').max = T.vend; $('#slider').value = T.vstart;
+  $('#editor').classList.remove('hide'); $('#empty').classList.add('hide');
+  pendingStart = null; show();
+}
+function show(){
+  const v = +$('#slider').value;
+  $('#frame').src = `/frame.jpg?dir=${encodeURIComponent(S.dir)}&v=${v}`;
+  $('#vnum').textContent = `프레임 ${v}`;
+  const len = Math.max(1, T.vend - T.vstart), x = f => (100 * (f - T.vstart) / len) + '%';
+  $('#tl').innerHTML = acts.map(a => `<i class="act" style="left:${x(a[0])};width:calc(${x(a[1])} - ${x(a[0])})"></i>`).join('') +
+    Object.values(T.segs).map(f => `<i class="segm" style="left:${x(f)}"></i>`).join('') +
+    (pendingStart ? `<i class="act" style="left:${x(pendingStart)};width:2px"></i>` : '') + `<i class="cursor" style="left:${x(v)}"></i>`;
+  $('#acts').innerHTML = acts.length ? '실제 동작 구간: ' + acts.map((a, i) => `${a[0]}–${a[1]} <a href="#" data-k="${i}">삭제</a>`).join(' · ') :
+    '<span class="muted">실제 동작 구간 없음</span>' + (pendingStart ? ` · 시작 ${pendingStart} 지정됨` : '');
+  document.querySelectorAll('#acts a').forEach(el => el.onclick = e => { e.preventDefault(); acts.splice(+el.dataset.k, 1); show(); });
+}
+$('#sess').onchange = loadSession;
+$('#slider').oninput = show;
+document.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { $('#slider').value = +$('#slider').value + +b.dataset.d; show(); });
+$('#play').onclick = () => {
+  if(timer){ clearInterval(timer); timer = null; $('#play').textContent = '재생'; return; }
+  $('#play').textContent = '정지';
+  timer = setInterval(() => { const s = $('#slider'); if(+s.value >= +s.max){ $('#play').click(); return; } s.value = +s.value + 3; show(); }, 100);
+};
+$('#setS').onclick = () => { pendingStart = +$('#slider').value; show(); };
+$('#setE').onclick = () => {
+  const e = +$('#slider').value;
+  if(pendingStart == null || e < pendingStart){ alert('먼저 시작 프레임을 지정하세요 (끝은 시작보다 뒤)'); return; }
+  acts.push([pendingStart, e]); acts.sort((a, b) => a[0] - b[0]); pendingStart = null; show();
+};
+$('#clr').onclick = () => { acts = []; pendingStart = null; show(); };
+$('#save').onclick = async () => {
+  const r = await (await fetch('/api/annotate', {method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({dir: S.dir, key: T.key, act: acts, occlusion_test: $('#occ').checked, bad: $('#bad').checked, note: $('#note').value})})).json();
+  $('#saved').textContent = r.ok ? '저장됨 ' + r.saved.updated : '실패: ' + r.msg;
+  if(r.ok){ const i = S.takes.indexOf(T); await loadSession(); pick(i); $('#saved').textContent = '저장됨'; }
+};
+document.addEventListener('keydown', e => {
+  if(!T || e.target.tagName === 'INPUT') return;
+  if(e.key === 'ArrowRight'){ $('#slider').value = +$('#slider').value + (e.shiftKey ? 30 : 1); show(); }
+  if(e.key === 'ArrowLeft'){ $('#slider').value = +$('#slider').value - (e.shiftKey ? 30 : 1); show(); }
+});
+loadSessions();
+</script>
+</body>
+</html>

@@ -4,20 +4,25 @@ YOLO Pose → 1차 자세 판단(posture.py) → 수집 세션 기록(collect.py
 127.0.0.1에만 바인딩한다.
   젯슨:   scripts/cam.sh start detect   (또는 .venv/bin/python pose_stream.py)
   브라우저: http://localhost:8080  (노트북은 VS Code 포트 전달 또는 ssh -L 8080:127.0.0.1:8080)
-엔드포인트: / (화면), /state (JSON), /stream (미리보기 MJPEG), /snapshot.jpg, /health,
-           POST /api/{start,pause,resume,redo,back,skip,stop}
+          http://localhost:8080/review  (촬영 후 실제 동작 구간 수정)
+모델: --model auto(기본) = models/yolo11s-pose.engine(TensorRT FP16) 시험 실행 → 실패하면 models/yolo11s-pose.pt
+엔드포인트: / (화면), /review, /state (JSON), /stream (미리보기 MJPEG), /snapshot.jpg, /health,
+           GET  /api/catalog, /api/progress?split=, /api/sessions, /api/session?dir=, /frame.jpg?dir=&v=
+           POST /api/{start,pause,resume,redo,back,skip,stop,mark,flag,targets,annotate}
 """
-import argparse, json, os, threading, time
+import argparse, glob, json, os, threading, time, urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import cv2
+import numpy as np
 from ultralytics import YOLO
-import posture, collect
+import posture, collect, scenarios
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+REC = os.path.join(HERE, "recordings")
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--dev", default="/dev/video0")
-ap.add_argument("--model", default="models/yolo11s-pose.pt")
+ap.add_argument("--model", default="auto", help="auto | 모델 경로 (.engine / .pt)")
 ap.add_argument("--imgsz", type=int, default=640)
 ap.add_argument("--conf", type=float, default=0.5)
 ap.add_argument("--host", default="127.0.0.1")
@@ -28,48 +33,104 @@ ap.add_argument("--stream-width", type=int, default=480, help="미리보기 가�
 a = ap.parse_args()
 
 
-class Grabber:
-    """카메라를 별도 스레드에서 읽어 최신 프레임만 유지."""
+def load_model():
+    """엔진 우선 → 시험 추론 실패 시 .pt 로 복구. (모델, 경로, 시도 기록) 반환."""
+    if a.model == "auto":
+        cands = ["models/yolo11s-pose.engine", "models/yolo11s-pose.pt"]
+    else:
+        cands = [a.model] + (["models/yolo11s-pose.pt"] if a.model != "models/yolo11s-pose.pt" else [])
+    tried = []
+    dummy = np.zeros((480, 640, 3), np.uint8)
+    for path in cands:
+        p = os.path.join(HERE, path)
+        if not os.path.exists(p):
+            tried.append({"model": path, "ok": False, "err": "파일 없음"}); continue
+        for attempt in range(2):   # 부팅 직후 CUDA 메모리 할당 실패가 있어 한 번 더 시도
+            try:
+                m = YOLO(p, task="pose")
+                for _ in range(3):
+                    r = m.predict(dummy, imgsz=a.imgsz, conf=a.conf, device=0, verbose=False)[0]
+                assert r.keypoints is not None
+                tried.append({"model": path, "ok": True})
+                print(f"모델 사용: {path}", flush=True)
+                return m, path, tried
+            except Exception as e:
+                tried.append({"model": path, "ok": False, "err": f"{type(e).__name__}: {e}"[:300]})
+                print(f"모델 실패 ({path}, 시도 {attempt + 1}): {e}", flush=True)
+                time.sleep(2)
+    raise SystemExit(f"사용 가능한 모델이 없음: {tried}")
 
-    def __init__(self):
-        for _ in range(16):
+
+class Grabber:
+    """카메라를 별도 스레드에서 읽어 최신 프레임만 유지. 끊기면 다시 연결한다.
+    수집 중이면 모든 카메라 프레임을 세션 영상에 한 번씩 기록한다 (on_frame)."""
+
+    def __init__(self, on_frame=None):
+        self.on_frame = on_frame
+        self.frame, self.seq, self.ts, self.last_ok, self.fps = None, 0, 0.0, 0.0, 0.0
+        self.reconnects, self.cond = 0, threading.Condition()
+        self._open(first=True)
+        threading.Thread(target=self._loop, daemon=True).start()
+
+    def _open(self, first=False):
+        for _ in range(16 if first else 2):
             self.cap = cv2.VideoCapture(a.dev, cv2.CAP_V4L2)
             if self.cap.isOpened():
                 break
             self.cap.release(); time.sleep(0.5)
         else:
-            raise SystemExit(f"카메라를 열 수 없음: {a.dev}")
+            if first:
+                raise SystemExit(f"카메라를 열 수 없음: {a.dev}")
+            return False
         self.cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
         self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
         self.cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
         self.cap.set(cv2.CAP_PROP_FPS, 30)
-        self.frame, self.seq, self.last_ok = None, 0, 0.0
-        self.cond = threading.Condition()
-        threading.Thread(target=self._loop, daemon=True).start()
+        return True
 
     def _loop(self):
+        last_try = 0.0
         while True:
-            ok, f = self.cap.read()
+            ok, f = self.cap.read() if self.cap is not None else (False, None)
+            now = time.time()
             if not ok:
-                time.sleep(0.05); continue
+                if now - self.last_ok > 2 and now - last_try > 3:   # 2초 이상 끊기면 3초마다 재연결
+                    last_try = now
+                    try:
+                        self.cap.release()
+                    except Exception:
+                        pass
+                    if self._open():
+                        self.reconnects += 1
+                        print(f"카메라 재연결 ({self.reconnects})", flush=True)
+                time.sleep(0.05)
+                continue
+            if self.last_ok and now - self.last_ok < 1:
+                inst = 1.0 / max(now - self.last_ok, 1e-3)
+                self.fps = 0.95 * self.fps + 0.05 * inst if self.fps else inst
+            seq = self.seq + 1
+            if self.on_frame:
+                self.on_frame(f, seq, now)   # 영상 기록이 검출보다 먼저 (vframe 대응 보장)
             with self.cond:
-                self.frame, self.seq, self.last_ok = f, self.seq + 1, time.time()
+                self.frame, self.seq, self.ts, self.last_ok = f, seq, now, now
                 self.cond.notify_all()
 
     def next(self, last):
+        """새 프레임이 있으면 (frame, seq, ts), 2초 안에 없으면 (None, last, None). 같은 프레임을 두 번 주지 않는다."""
         with self.cond:
-            self.cond.wait_for(lambda: self.seq > last, timeout=2)
-            return self.frame, self.seq
+            if not self.cond.wait_for(lambda: self.seq > last, timeout=2):
+                return None, last, None
+            return self.frame, self.seq, self.ts
 
 
 class Detector:
     """매 프레임: 추론 → 자세 판단 → 수집 기록. 미리보기 JPEG는 낮은 FPS로만 생성."""
 
-    def __init__(self, grabber, session):
-        self.g, self.sess = grabber, session
-        self.model = YOLO(a.model, task="pose")
+    def __init__(self, grabber, session, model, model_path):
+        self.g, self.sess, self.model, self.model_path = grabber, session, model, model_path
         self.jpg, self.seq, self.fps, self.infer_ms = None, 0, 0.0, 0.0
         self.smooth, self.last_enc = posture.Smoother(10), 0.0
+        self.prev_hip = None
         self.state = {"label": "NONE", "raw": "NONE", "why": "starting", "feat": {}, "framing": None, "persons": 0}
         self.cond = threading.Condition()
         threading.Thread(target=self._loop, daemon=True).start()
@@ -77,8 +138,11 @@ class Detector:
     def _loop(self):
         seq, t_prev = 0, time.time()
         while True:
-            f, seq = self.g.next(seq)
-            if f is None:
+            f, seq, cap_ts = self.g.next(seq)
+            cam_ok = f is not None
+            self.sess.camera(cam_ok)
+            if not cam_ok:
+                self.state = dict(self.state, why="camera lost")
                 continue
             r = self.model.predict(f, imgsz=a.imgsz, conf=a.conf, device=0, verbose=False)[0]
             now = time.time()
@@ -87,6 +151,7 @@ class Detector:
             self.infer_ms, t_prev = sum(r.speed.values()), now
 
             persons, main, raw, why, feat, fr = [], None, "NONE", "no person", {}, {}
+            hip = hip_v = hip_vn = kp_valid = None
             if r.keypoints is not None and len(r.keypoints):
                 boxes, bconf = r.boxes.xyxy.tolist(), r.boxes.conf.tolist()
                 kxy, kcf = r.keypoints.xy.tolist(), r.keypoints.conf.tolist()
@@ -99,11 +164,28 @@ class Detector:
                 feat = posture.features(kp, box)
                 raw, why = posture.classify(feat)
                 fr = collect.framing(kp, box, f.shape[1], f.shape[0])
+                kp_valid = "".join("1" if p[2] >= posture.KP_THR else "0" for p in kp)
+                h = posture._mid(kp, posture.LHIP, posture.RHIP)
+                if h is not None:
+                    hip = [round(h[0], 1), round(h[1], 1)]
+                    if self.prev_hip and 0 < cap_ts - self.prev_hip[2] < 0.5:
+                        dt = cap_ts - self.prev_hip[2]
+                        hip_v = [round((h[0] - self.prev_hip[0]) / dt, 1), round((h[1] - self.prev_hip[1]) / dt, 1)]
+                        if feat.get("torso_len"):
+                            hip_vn = round(hip_v[1] / feat["torso_len"], 3)
+                    self.prev_hip = (h[0], h[1], cap_ts)
+                else:
+                    self.prev_hip = None
+            else:
+                self.prev_hip = None
             label = self.smooth(raw)
             self.state = {"label": label, "raw": raw, "why": why, "persons": len(persons), "framing": fr or None,
+                          "hip_vn": hip_vn,
                           "feat": {k: (round(v, 2) if isinstance(v, float) else v) for k, v in feat.items()}}
 
-            self.sess.record(f, persons, main, raw, fr)
+            self.sess.record(persons, main, raw, fr, dict(
+                cam_seq=seq, cap_ts=cap_ts, pred_smooth=label, feat=self.state["feat"], hip=hip, hip_v=hip_v,
+                hip_vn=hip_vn, kp_valid=kp_valid, cam_ok=True, infer_ms=round(self.infer_ms, 1)))
 
             if now - self.last_enc < 1.0 / a.stream_fps:
                 continue
@@ -129,6 +211,177 @@ class Detector:
             return self.jpg, self.seq
 
 
+# ================= 검토(review)용: 저장된 세션 읽기 =================
+_cache, _cache_lock = {}, threading.Lock()
+SKEL = [(5, 7), (7, 9), (6, 8), (8, 10), (5, 6), (5, 11), (6, 12), (11, 12), (11, 13), (13, 15), (12, 14), (14, 16),
+        (0, 1), (0, 2), (1, 3), (2, 4)]
+
+
+def rec_dir(name):
+    """recordings 바로 아래 폴더 이름만 허용 (경로 조작 방지)."""
+    name = os.path.basename(str(name or ""))
+    d = os.path.join(REC, name)
+    return d if name and os.path.isdir(d) else None
+
+
+def load_session(d):
+    """keypoints.jsonl 을 읽어 시도(take)별 영상 구간과 vframe→행 색인을 만든다 (mtime 기준 캐시)."""
+    kp = os.path.join(d, "keypoints.jsonl")
+    mt = os.path.getmtime(kp) if os.path.exists(kp) else 0
+    with _cache_lock:
+        c = _cache.get(d)
+        if c and c["mt"] == mt:
+            return c
+    rows, takes = {}, {}
+    if os.path.exists(kp):
+        with open(kp) as fp:
+            for line in fp:
+                try:
+                    r = json.loads(line)
+                except ValueError:
+                    continue
+                v = r.get("vframe") or (r.get("frame") if "vframe" not in r else None)  # schema1: frame = 영상 번호
+                if v is None:
+                    continue
+                rows[v] = r
+                key = f"{r.get('si', r.get('step'))}:{r.get('attempt')}"
+                t = takes.setdefault(key, {"key": key, "si": r.get("si"), "step": r.get("step"), "cat": r.get("cat", "basic"),
+                                           "round": r.get("round"), "attempt": r.get("attempt"), "vstart": v, "vend": v,
+                                           "segs": {}})
+                t["vend"] = v
+                t["segs"].setdefault(r.get("seg") or r.get("phase"), v)
+    meta = summ = ann = {}
+    for name in ("meta.json", "summary.json", "annotations.json"):
+        try:
+            with open(os.path.join(d, name)) as fp:
+                obj = json.load(fp)
+        except (OSError, ValueError):
+            obj = {}
+        if name == "meta.json":
+            meta = obj
+        elif name == "summary.json":
+            summ = obj
+        else:
+            ann = obj
+    # summary 의 시도 정보(상태, 품질, 표시한 동작 구간) 합치기
+    for srow in summ.get("steps", []):
+        for t in srow.get("takes", []):
+            key = f"{srow.get('si')}:{t.get('attempt')}"
+            if key in takes:
+                takes[key].update(status=t.get("status"), quality=t.get("quality"), warnings=t.get("warnings"),
+                                  marks=t.get("marks"), name=srow.get("name"), occlusion_test=t.get("occlusion_test"))
+    for t in takes.values():
+        t.setdefault("name", t["step"])
+        t["ann"] = (ann.get("takes") or {}).get(t["key"])
+    c = {"mt": mt, "rows": rows, "takes": sorted(takes.values(), key=lambda t: t["vstart"]), "meta": meta,
+         "summary": {k: v for k, v in summ.items() if k != "steps"}, "cap": None, "lock": threading.Lock()}
+    with _cache_lock:
+        old = _cache.get(d)
+        if old and old.get("cap") is not None:
+            old["cap"].release()
+        _cache[d] = c
+    return c
+
+
+def frame_jpg(d, v):
+    c = load_session(d)
+    with c["lock"]:
+        if c["cap"] is None:
+            c["cap"] = cv2.VideoCapture(os.path.join(d, "raw.mp4"))
+        cap = c["cap"]
+        cap.set(cv2.CAP_PROP_POS_FRAMES, max(0, v - 1))
+        ok, img = cap.read()
+    if not ok:
+        return None
+    r = c["rows"].get(v)
+    if r and r.get("main") is not None and r.get("persons"):
+        k = r["persons"][r["main"]]["kpts"]
+        for i, j in SKEL:
+            if k[i][2] >= 0.5 and k[j][2] >= 0.5:
+                cv2.line(img, (int(k[i][0]), int(k[i][1])), (int(k[j][0]), int(k[j][1])), (0, 220, 255), 2)
+        for x, y, cf in k:
+            if cf >= 0.5:
+                cv2.circle(img, (int(x), int(y)), 3, (0, 255, 0), -1)
+    txt = f"v{v}"
+    if r:
+        txt += f"  {r.get('step')} [{r.get('phase')}] label={r.get('label')} pred={r.get('pred')}" + (" ACT" if r.get("act") else "")
+    else:
+        txt += "  (no keypoints row)"
+    cv2.rectangle(img, (0, 0), (img.shape[1], 26), (0, 0, 0), -1)
+    cv2.putText(img, txt, (6, 18), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1)
+    ok, buf = cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 80])
+    return buf.tobytes() if ok else None
+
+
+def list_sessions():
+    out = []
+    for d in sorted(glob.glob(os.path.join(REC, "*/")), reverse=True):
+        name = os.path.basename(d.rstrip("/"))
+        info = {"dir": name, "has_video": os.path.exists(os.path.join(d, "raw.mp4"))}
+        for fn in ("meta.json", "summary.json"):
+            try:
+                with open(os.path.join(d, fn)) as fp:
+                    o = json.load(fp)
+                if fn == "meta.json":
+                    info.update(subject=o.get("subject"), split=o.get("split", "dev"), plan=o.get("plan", "basic"),
+                                view=o.get("view"), started=o.get("started"), schema=o.get("schema", 1))
+                else:
+                    info.update(why=o.get("why"), seconds=o.get("seconds"), video=o.get("video"))
+            except (OSError, ValueError):
+                pass
+        info["active"] = sess.active and os.path.abspath(getattr(sess, "dir", "")) == os.path.abspath(d.rstrip("/"))
+        out.append(info)
+    return out
+
+
+def save_annotation(body):
+    d = rec_dir(body.get("dir"))
+    if not d:
+        return {"ok": False, "msg": "세션 폴더 없음"}
+    if sess.active and os.path.abspath(sess.dir) == os.path.abspath(d):
+        return {"ok": False, "msg": "촬영 중인 세션은 끝난 뒤 수정하세요"}
+    key = str(body.get("key", ""))[:40]
+    act = []
+    for p in body.get("act", [])[:20]:
+        try:
+            s, e = int(p[0]), int(p[1])
+        except (TypeError, ValueError, IndexError):
+            continue
+        if s > 0 and e >= s:
+            act.append([s, e])
+    path = os.path.join(d, "annotations.json")
+    try:
+        with open(path) as fp:
+            ann = json.load(fp)
+    except (OSError, ValueError):
+        ann = {"takes": {}, "history": []}
+    rec = {"act": act, "occlusion_test": bool(body.get("occlusion_test")), "bad": bool(body.get("bad")),
+           "note": str(body.get("note", ""))[:300], "updated": time.strftime("%F %T")}
+    ann.setdefault("takes", {})[key] = rec
+    ann.setdefault("history", []).append(dict(rec, key=key))
+    with open(path + ".tmp", "w") as fp:
+        json.dump(ann, fp, ensure_ascii=False, indent=1)
+    os.replace(path + ".tmp", path)
+    with _cache_lock:
+        _cache.pop(d, None)
+    return {"ok": True, "saved": rec}
+
+
+_prog = {"t": 0, "key": None, "val": None}
+
+
+def get_progress(split):
+    key = (split, collect.load_targets()["per_scenario"])
+    if _prog["key"] == key and time.time() - _prog["t"] < 3:
+        return _prog["val"]
+    snap = sess.snapshot()
+    live = {"dir": snap.get("dir"), "split": snap.get("split"), "subject": snap.get("subject"),
+            "steps": snap.get("steps")} if snap.get("active") else None
+    val = collect.progress(REC, split, key[1], live)
+    _prog.update(t=time.time(), key=key, val=val)
+    return val
+
+
 class H(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         pass
@@ -144,19 +397,51 @@ class H(BaseHTTPRequestHandler):
     def _json(self, obj, code=200):
         self._send(code, "application/json; charset=utf-8", json.dumps(obj, ensure_ascii=False).encode())
 
+    def _page(self, name):
+        with open(os.path.join(HERE, "web", name), "rb") as fp:  # 매 요청마다 읽음(수정 즉시 반영)
+            self._send(200, "text/html; charset=utf-8", fp.read())
+
     def do_GET(self):
-        p = self.path.split("?")[0]
+        u = urllib.parse.urlparse(self.path)
+        p, q = u.path, {k: v[0] for k, v in urllib.parse.parse_qs(u.query).items()}
         if p == "/":
-            with open(os.path.join(HERE, "web", "detect.html"), "rb") as fp:  # 매 요청마다 읽음(수정 즉시 반영)
-                self._send(200, "text/html; charset=utf-8", fp.read())
+            self._page("detect.html")
+        elif p == "/review":
+            self._page("review.html")
         elif p == "/state":
             self._json({"fps": round(det.fps, 1), "infer_ms": round(det.infer_ms), "cam_ok": time.time() - g.last_ok < 2,
-                        "pred": det.state, "labels": posture.LABEL_KO, "session": sess.snapshot()})
+                        "cam_fps": round(g.fps, 1), "cam_reconnects": g.reconnects,
+                        "model": {"path": model_path, "engine": model_path.endswith(".engine"), "tried": model_tried},
+                        "radar": RADAR, "pred": det.state, "labels": dict(posture.LABEL_KO, **scenarios.POSTURES),
+                        "session": sess.snapshot()})
         elif p == "/health":
             alive = time.time() - g.last_ok < 2 and det.jpg is not None
             self._send(200 if alive else 503, "text/plain",
                        f"{'ok' if alive else 'stale'} mode=detect fps={det.fps:.1f} persons={det.state['persons']} "
-                       f"posture={det.state['label']} rec={'on' if sess.active else 'off'}\n".encode())
+                       f"posture={det.state['label']} rec={'on' if sess.active else 'off'} "
+                       f"model={os.path.basename(model_path)}\n".encode())
+        elif p == "/api/catalog":
+            self._json({"catalog": scenarios.catalog(), "categories": scenarios.CATEGORIES, "views": collect.VIEWS,
+                        "splits": collect.SPLITS, "postures": scenarios.POSTURES, "targets": collect.load_targets()})
+        elif p == "/api/progress":
+            self._json(get_progress(q.get("split", "dev")))
+        elif p == "/api/sessions":
+            self._json({"sessions": list_sessions()})
+        elif p == "/api/session":
+            d = rec_dir(q.get("dir"))
+            if not d:
+                return self._json({"ok": False, "msg": "세션 폴더 없음"}, 404)
+            c = load_session(d)
+            self._json({"ok": True, "dir": os.path.basename(d), "meta": {k: v for k, v in c["meta"].items() if k != "protocol"},
+                        "summary": c["summary"], "takes": c["takes"], "nframes": max(c["rows"]) if c["rows"] else 0})
+        elif p == "/frame.jpg":
+            d = rec_dir(q.get("dir"))
+            try:
+                v = int(q.get("v", "1"))
+            except ValueError:
+                v = 1
+            jpg = frame_jpg(d, v) if d else None
+            self._send(200, "image/jpeg", jpg) if jpg else self._send(404, "text/plain", b"no frame\n")
         elif p == "/snapshot.jpg":
             jpg, _ = det.next(0)
             self._send(200, "image/jpeg", jpg) if jpg else self._send(503, "text/plain", b"no frame\n")
@@ -186,25 +471,49 @@ class H(BaseHTTPRequestHandler):
         except ValueError:
             body = {}
         if p == "/api/start":
-            meta = {"model": a.model, "imgsz": a.imgsz, "conf": a.conf, "thresholds": posture.T}
-            self._json(sess.start(str(body.get("subject", "")), str(body.get("note", ""))[:500],
-                                  body.get("rounds", 1), meta))
-        elif p in ("/api/pause", "/api/resume", "/api/redo", "/api/back", "/api/skip", "/api/stop"):
+            meta = {"model": model_path, "model_tried": model_tried, "imgsz": a.imgsz, "conf": a.conf,
+                    "thresholds": posture.T, "camera": {"dev": a.dev, "size": "640x480", "fps_measured": round(g.fps, 2)},
+                    "radar": RADAR}
+            self._json(sess.start(str(body.get("subject", "")), str(body.get("note", ""))[:500], body.get("rounds", 1),
+                                  meta, plan=str(body.get("plan", "basic")), ids=body.get("ids") or None,
+                                  view=str(body.get("view", "정면")), split=str(body.get("split", "dev")),
+                                  cam_fps=round(g.fps, 2) if g.fps > 5 else 30.0,
+                                  auto_pause_low=body.get("auto_pause_low", True)))
+        elif p in ("/api/pause", "/api/redo", "/api/back", "/api/skip", "/api/stop"):
             getattr(sess, p.rsplit("/", 1)[1])()
             self._json({"ok": True})
+        elif p == "/api/resume":
+            self._json(sess.resume() or {"ok": True})
+        elif p == "/api/mark":
+            self._json(sess.mark())
+        elif p == "/api/flag":
+            self._json(sess.flag(str(body.get("kind", ""))))
+        elif p == "/api/targets":
+            try:
+                self._json({"ok": True, "targets": collect.save_targets(body.get("per_scenario", 5))})
+            except (TypeError, ValueError):
+                self._json({"ok": False, "msg": "숫자를 입력하세요"}, 400)
+        elif p == "/api/annotate":
+            self._json(save_annotation(body))
         else:
             self._json({"ok": False, "msg": "not found"}, 404)
 
+
+# 레이더: 수신·저장이 검증되지 않았으므로 기록하지 않는다 (연결 여부만 표시)
+_ports = sorted(glob.glob("/dev/ttyUSB*") + glob.glob("/dev/ttyACM*"))
+RADAR = {"recorded": False, "ports": _ports,
+         "status": "미연결" if not _ports else "연결됨(수집 미구현·미검증, 기록 안 함)"}
 
 try:
     srv = ThreadingHTTPServer((a.host, a.port), H)
 except OSError as e:
     raise SystemExit(f"포트 {a.host}:{a.port} 사용 불가 (이미 실행 중?): {e}")
 srv.daemon_threads = True
-sess = collect.Session(os.path.join(HERE, "recordings"))
-g = Grabber()
-det = Detector(g, sess)
-print(f"detect+collect mode: {a.model} on http://{a.host}:{a.port}/", flush=True)
+model, model_path, model_tried = load_model()
+sess = collect.Session(REC)
+g = Grabber(on_frame=sess.on_cam_frame)
+det = Detector(g, sess, model, model_path)
+print(f"detect+collect mode: {model_path} on http://{a.host}:{a.port}/", flush=True)
 try:
     srv.serve_forever()
 except KeyboardInterrupt:
