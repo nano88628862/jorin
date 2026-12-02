@@ -1,0 +1,6 @@
+﻿t,clip,v2,lie_s,hip_drop,hip_v,torso,v1,posture,inc,stage
+0.0,1,INIT,0,,,15.0,INIT,STAND,,
+0.1,1,INIT,0,,,14.0,INIT,SIT,,
+0.2,1,INIT,0,,,14.0,INIT,SIT,,
+0.33,1,INIT,0,,,15.0,INIT,STAND,,
+0.46,1,INIT,0,,,15.0,INIT,STAND,,

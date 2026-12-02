@@ -104,6 +104,7 @@ th{color:var(--muted);font-weight:600}
     <button class="tab" data-mode="new">개선 낙상 판단 (v2)</button>
     <button class="tab" data-mode="cmp">기존·v1·v2 비교</button>
     <button class="tab" data-mode="test">실시간 테스트</button>
+    <button class="tab" data-mode="scen">시나리오 (S1~S10)</button>
     <button class="tab" data-mode="set">설정 (바닥 영역·시간·관제)</button>
     <a class="tab" href="/">데이터 수집 (기존 화면)</a>
   </div>
@@ -174,6 +175,50 @@ th{color:var(--muted);font-weight:600}
         <h2 style="margin-top:16px">최근 테스트 결과</h2>
         <div style="overflow:auto"><table><thead><tr><th>시각</th><th>항목</th><th>예상</th><th>첫 사건</th><th>센서 지연</th><th>관제 수신</th><th>판정</th><th>메모</th></tr></thead><tbody id="hist"></tbody></table></div>
       </div>
+      <div class="card mode scen">
+        <h2>1분 시나리오 녹화 S1~S10 — 사람이 카메라 앞에서 수행 · 원본 영상·관절·판단 저장 (live_runs/)</h2>
+        <div id="rc_list" style="display:grid;gap:5px"></div>
+        <div class="note" id="rc_desc"></div>
+        <div class="g2">
+          <div><label>피험자 ID (실명 대신 기호)</label><input id="rc_who" placeholder="예: P05"></div>
+          <div><label>메모 (거리·방향·조명)</label><input id="rc_note" placeholder="예: 정면 3m"></div>
+        </div>
+        <div class="btns">
+          <button class="btn r" id="rc_start">● 녹화 시작</button><button class="btn y" id="rc_pause">일시정지</button>
+          <button class="btn" id="rc_resume">재개</button><button class="btn" id="rc_restart">처음부터</button>
+          <button class="btn" id="rc_stop">중지·저장</button>
+        </div>
+        <div class="btns"><button class="btn p" id="rc_seq">S1~S10 전체 순차 녹화</button>
+          <label style="margin:0;display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" id="rc_voice" style="width:auto"> 단계 음성 안내(이 브라우저)</label></div>
+        <div class="note">시작하면 5초 카운트다운 뒤 단계 안내가 나옵니다. 처음엔 반드시 서 있는 모습을 보여 주세요(기준 자세). 낙상 모사는 매트 위에서 무릎·손을 먼저 짚고 천천히.
+          순차 녹화는 시나리오 사이에 10초 쉬는 시간이 있습니다. 녹화 중 관제센터로 가는 사건에는 시나리오 번호가 붙습니다(실제 카메라 감지).</div>
+      </div>
+      <div class="card mode scen">
+        <h2>진행</h2>
+        <div class="banner lv-info" id="rc_ban"><div class="why" id="rc_head">대기</div><div class="big" id="rc_cue">-</div><div class="timer" id="rc_tim"></div><div class="why" id="rc_next"></div></div>
+        <div class="banner" id="rc_det" style="margin-top:10px"><div class="big" id="rc_lab" style="font-size:28px">-</div><div class="why" id="rc_why"></div></div>
+        <div class="kv">
+          <div><small>현재 자세 (기존 판단)</small><b id="rc_post">-</b></div><div><small>바닥 누움 지속</small><b id="rc_lie">-</b></div>
+          <div><small>v1 (비교)</small><b id="rc_v1" style="font-size:14px">-</b></div><div><small>녹화 프레임</small><b id="rc_fr">-</b></div>
+        </div>
+        <div class="deliv" id="rc_ev">-</div>
+        <div class="deliv" id="rc_last"></div>
+      </div>
+      <div class="card mode scen">
+        <h2>녹화 기록 (live_runs/) — '다시 검출'은 저장된 영상·관절을 v2·v1 에 다시 넣어 재생</h2>
+        <div style="overflow:auto"><table><thead><tr><th>시작</th><th>ID</th><th>피험자</th><th>자동 판정</th><th>상세</th><th></th></tr></thead><tbody id="rc_runs"></tbody></table></div>
+      </div>
+      <div class="card mode scen">
+        <h2>참고: 기존 촬영 데이터 재생 R1~R5 · 녹화본 다시 검출 상태 (저장 데이터, 실시간 카메라 아님)</h2>
+        <div id="sc_list" style="display:grid;gap:5px"></div>
+        <div class="note" id="sc_desc"></div>
+        <div class="btns"><button class="btn p" id="sc_start">재생</button><button class="btn y" id="sc_pause">일시정지</button>
+          <button class="btn" id="sc_resume">재개</button><button class="btn" id="sc_restart">처음부터</button><button class="btn r" id="sc_stop">중지</button></div>
+        <div class="banner" id="sc_ban" style="margin-top:10px"><div class="big" id="sc_lab" style="font-size:24px">대기</div><div class="why" id="sc_why"></div><div class="timer" id="sc_tim"></div></div>
+        <div style="overflow:auto;margin-top:8px"><table><thead><tr><th>#</th><th>행동</th><th>기대</th><th>v2 첫 사건</th><th>v1</th><th>복귀</th><th>최대 누움</th></tr></thead><tbody id="sc_clips"></tbody></table></div>
+        <div class="deliv" id="sc_ev">-</div>
+        <div style="overflow:auto"><table><thead><tr><th>종료</th><th>ID</th><th>결과</th><th>상세</th></tr></thead><tbody id="sc_hist"></tbody></table></div>
+      </div>
       <div class="card mode set">
         <h2>바닥 영역 지정 (장시간 누움 경로 B 의 '바닥' 판단)</h2>
         <div class="note">[지정 시작] → 왼쪽 영상에서 바닥의 꼭짓점을 차례로 클릭(3개 이상) → [저장]. 침대·소파·의자 위는 영역 밖으로 두세요.
@@ -210,7 +255,7 @@ th{color:var(--muted);font-weight:600}
 </div>
 <script>
 const $ = s => document.querySelector(s);
-let STATES = {}, LEVELS = {}, MODE = (()=>{try{return localStorage.getItem('live_mode')||'new'}catch(e){return 'new'}})();
+let STATES = {}, LEVELS = {}, MODE = new URLSearchParams(location.search).get('mode') || (()=>{try{return localStorage.getItem('live_mode')||'new'}catch(e){return 'new'}})();
 let TESTS = [], prevSeq = null, prevEvId = null, actx = null, ROI = [], editing = false, CFG = {};
 const LVCOL = {ok:'var(--ok)',info:'var(--info)',watch:'var(--watch)',warn:'var(--warn)',alarm:'var(--bad)',sensor:'var(--sensor)'};
 const f1 = (v,d=1)=> (v===null||v===undefined) ? '-' : Number(v).toFixed(d);
@@ -341,7 +386,81 @@ async function tick(){
   if(L.active){ $('#t_live').innerHTML = `<b>${L.name}</b> 진행 ${L.elapsed}초 · 첫 사건 ${L.alarm_s!=null?(L.alarm_kind+' '+L.alarm_s+'초'):'없음'} · 바닥 닿음 ${L.contact_s!=null?L.contact_s+'초':'미표시'}<br>` +
       L.timeline.map(x=>`${String(x[0]).padStart(6)}s  ${STATES[x[1]]||x[1]}  ${x[2]||''}`).join('<br>'); }
 }
-setMode(MODE); loadConfig(); loadCatalog(); loadHist(); loadEvents();
+// ---------------- 시나리오 녹화 (S1~S10)
+let RC = [], RSEL = load('rc_sel','S1'), lastCue = '';
+async function loadRec(){ const r = await (await fetch('/api/rec/catalog')).json(); RC = r.scenarios;
+  $('#rc_list').innerHTML = RC.map(s=>`<label style="display:flex;gap:8px;align-items:center;margin:0;padding:6px 9px;background:var(--card2);border-radius:9px;font-size:13px;color:var(--text);cursor:pointer">
+    <input type="radio" name="rc" value="${s.id}" style="width:auto" ${s.id===RSEL?'checked':''}> <b>${s.id}</b> ${s.name}<span class="mut" style="margin-left:auto">${s.duration_s}초 · ${s.place}</span></label>`).join('');
+  document.querySelectorAll('input[name=rc]').forEach(x=>x.onchange=e=>{RSEL=e.target.value; store('rc_sel',RSEL); rcDesc();}); rcDesc(); }
+function rcDesc(){ const s=RC.find(x=>x.id===RSEL); if(!s) return;
+  $('#rc_desc').innerHTML = s.steps.map(x=>`${x.t0}~${x.t1}초 ${x.cue}`).join(' → ') + '<br><b>예상</b>: ' + s.expect.map(e=>e.desc).join(' / '); }
+$('#rc_start').onclick = async()=>{ const r=await post('/api/rec/start',{id:RSEL, subject:$('#rc_who').value, note:$('#rc_note').value}); if(!r.ok) alert(r.msg); };
+$('#rc_pause').onclick = ()=>post('/api/rec/pause',{on:true}); $('#rc_resume').onclick = ()=>post('/api/rec/pause',{on:false});
+$('#rc_restart').onclick = async()=>{ const r=await post('/api/rec/restart'); if(!r.ok) alert(r.msg); };
+$('#rc_stop').onclick = ()=>post('/api/rec/stop');
+$('#rc_seq').onclick = async()=>{ if(!confirm('S1~S10 을 10초 간격으로 차례로 녹화합니다 (약 11분 30초). 시작할까요?')) return;
+  const r=await post('/api/rec/sequence',{ids:RC.map(s=>s.id), subject:$('#rc_who').value, note:$('#rc_note').value, gap:10}); if(!r.ok) alert(r.msg); };
+function say(t){ if(!$('#rc_voice').checked || !t) return; try{ const u=new SpeechSynthesisUtterance(t); u.lang='ko-KR'; speechSynthesis.cancel(); speechSynthesis.speak(u);}catch(e){} }
+async function loadRuns(){ const r = await (await fetch('/api/rec/runs?n=30')).json();
+  $('#rc_runs').innerHTML = r.runs.filter(x=>!x.dir.endsWith('_replay')).map(x=>`<tr><td>${(x.started||'').slice(5,16)}</td><td>${x.scenario}</td><td>${x.subject||''}</td>
+    <td class="${x.auto_pass?'ok':'bad'}">${x.auto_pass?'통과':'실패'}${x.stopped_early?' (중단)':''}</td>
+    <td><small>${x.checks.map(c=>(c[0]?'✓ ':'✗ ')+c[1]).join('<br>')}${x.kind!=='live_recording'?'<br><span class=mut>구버전 녹화(관절 미저장)</span>':''}</small></td>
+    <td>${x.has_keypoints?`<button class="btn" style="padding:5px 9px" onclick="redetect('${x.dir}')">다시 검출</button>`:''}</td></tr>`).join('') || '<tr><td colspan=6>없음</td></tr>'; }
+async function redetect(d){ const r=await post('/api/scenario/start',{id:'REC:'+d}); if(!r.ok) alert(r.msg); else document.getElementById('sc_ban').scrollIntoView({behavior:'smooth'}); }
+async function rcTick(){
+  let s; try{ s = await (await fetch('/api/rec/state')).json(); }catch(e){ return; }
+  if(MODE!=='scen') return;
+  const st = await (await fetch('/state',{cache:'no-store'})).json(); const F = st.fall||{};
+  if(s.active){ const cd = s.phase==='countdown';
+    $('#rc_ban').className = 'banner ' + (cd?'lv-watch':'lv-info');
+    $('#rc_head').textContent = `● 녹화 중 ${s.id} ${s.name}` + (s.paused?' (일시정지)':'') + (s.queue.length?` · 대기 ${s.queue.join(',')}`:'');
+    $('#rc_cue').textContent = cd ? `${Math.ceil(s.countdown)}초 후 시작 — ${s.cue}` : (s.cue||'-');
+    $('#rc_tim').textContent = cd ? '' : `${s.step}/${s.steps} 단계 · 남은 ${s.step_left}초 · 전체 ${s.t}/${s.total}초`;
+    $('#rc_next').textContent = s.next ? '다음: '+s.next : '';
+    const cueKey = s.id+':'+(cd?'cd':s.step); if(cueKey!==lastCue){ lastCue=cueKey; say(cd?'곧 시작합니다. '+s.cue:s.cue); }
+    $('#rc_fr').textContent = s.frames;
+  } else { $('#rc_ban').className='banner lv-info'; $('#rc_head').textContent = s.queue&&s.queue.length?`다음 녹화 대기: ${s.queue.join(', ')}`:'대기'; $('#rc_cue').textContent='-'; $('#rc_tim').textContent=''; $('#rc_next').textContent=''; lastCue=''; }
+  $('#rc_det').className = 'banner lv-' + (F.level||'info') + (F.level==='alarm'?' blink':'');
+  $('#rc_lab').textContent = (STATES[F.state]||F.state||'-') + ' (실시간 카메라)'; $('#rc_why').textContent = F.reason||'';
+  $('#rc_post').textContent = (st.labels||{})[F.posture]||F.posture||'-'; $('#rc_lie').textContent = f1(F.lie_s,1)+'초';
+  $('#rc_v1').textContent = (st.fall_v1||{}).label||'-';
+  const E = st.events||{}; const cur = E.current;
+  $('#rc_ev').innerHTML = cur ? `관제 사건: <b>${cur.kind_ko}</b> ${cur.stage}단계${cur.scenario?' · 시나리오 '+cur.scenario:''} · ${cur.sensor_status} · 관리자 ${cur.admin.status_ko}<br>${DLV(cur.delivery)}` : '진행 중인 관제 사건 없음';
+  const L = s.last; $('#rc_last').innerHTML = L ? `마지막 녹화 <b>${L.scenario}</b> ${L.auto_pass?'<span class=ok>통과</span>':'<span class=bad>실패</span>'}${L.stopped_early?' (중단)':''} · ${L.dir}<br>` + L.checks.map(c=>(c.ok?'✓ ':'✗ ')+c.expect+' → '+c.detail).join('<br>') : '';
+}
+// ---------------- 참고: 기존 데이터 재생 R1~R5 · 녹화본 다시 검출
+let SCEN = [], SEL = load('scen_sel','R1'), SC = {};
+async function loadScen(){ const r = await (await fetch('/api/scenarios')).json(); SCEN = r.scenarios;
+  $('#sc_list').innerHTML = SCEN.map(s=>`<label style="display:flex;gap:8px;align-items:center;margin:0;padding:6px 9px;background:var(--card2);border-radius:9px;font-size:13px;color:var(--text);cursor:pointer">
+    <input type="radio" name="sc" value="${s.id}" style="width:auto" ${s.id===SEL?'checked':''}> <b>${s.id}</b> ${s.name}<span class="mut" style="margin-left:auto">저장 데이터 재생 · 편집 영상 · ${s.duration_s||'-'}초</span></label>`).join('');
+  document.querySelectorAll('input[name=sc]').forEach(x=>x.onchange=e=>{SEL=e.target.value; store('scen_sel',SEL); scDesc();}); scDesc(); }
+function scDesc(){ const s = SCEN.find(x=>x.id===SEL); if(!s) return; if(s.error){ $('#sc_desc').textContent='오류: '+s.error; return; }
+  $('#sc_desc').innerHTML = `<b>목적</b>: ${s.purpose}<br><b>원본</b>: 피험자 ${s.subject}, ${s.session_note}<br>` + s.clips.map((c,i)=>`${i+1}. ${c.action} — 프레임 ${c.v_start}~${c.v_end} (${c.duration_s}초, 원본 ${c.orig_start}) · 기대: ${c.expect_ko}`).join('<br>'); }
+$('#sc_start').onclick = async()=>{ const r=await post('/api/scenario/start',{id:SEL}); if(!r.ok) alert(r.msg); };
+$('#sc_pause').onclick = ()=>post('/api/scenario/pause',{on:true}); $('#sc_resume').onclick = ()=>post('/api/scenario/pause',{on:false});
+$('#sc_restart').onclick = async()=>{ const r=await post('/api/scenario/restart'); if(!r.ok) alert(r.msg); };
+$('#sc_stop').onclick = ()=>post('/api/scenario/stop');
+let imgSrc = '/stream';
+async function scTick(){
+  let s; try{ s = await (await fetch('/api/scenario/state')).json(); }catch(e){ return; } SC = s;
+  const replay = MODE==='scen' && s.kind==='replay' && s.busy; const want = replay ? '/replay/stream' : '/stream';
+  if(want!==imgSrc){ imgSrc=want; $('#img').src = want; $('#imgtitle').textContent = replay ? `저장 데이터 재생 (실시간 카메라 아님) — ${s.id} ${s.name}` : '카메라 · 관절 · 바닥 영역(하늘색 선) — 하단 글자: v2 상태 / 기존 자세 판단'; }
+  if(MODE!=='scen') return;
+  $('#sc_hist').innerHTML = (s.history||[]).filter(h=>h.kind==='replay').map(h=>`<tr><td>${(h.finished||'').slice(11)}</td><td>${h.scenario}</td><td>${h.result}${h.stopped_early?' (중단)':''}</td><td><small>${h.detail||''}</small></td></tr>`).join('') || '<tr><td colspan=4>없음</td></tr>';
+  if(!s.id || s.kind!=='replay'){ $('#sc_lab').textContent='대기'; return; }
+  const st = s.state||{}, V = st.v2||{};
+  $('#sc_ban').className = 'banner lv-' + (st.boundary?'info':(V.level||'info'));
+  $('#sc_lab').textContent = `${s.id}: ` + (st.boundary ? '편집 경계 (판단 계산 끊음)' : (V.label||st.status||'-'));
+  $('#sc_why').textContent = (st.status==='finished'?'재생 끝 · ':'') + (st.status==='stopped'?'중지됨 · ':'') + (s.paused?'일시정지 · ':'') + (V.reason||'');
+  $('#sc_tim').innerHTML = `재생 ${f1(st.play_s,1)} / ${f1(st.total_s,0)}초 · 원본 ${st.orig_time||'-'}` + (V.lie_s>0?` · 바닥 누움 <b>${f1(V.lie_s,1)}초</b>`:'') + ` · v1 ${(st.v1||{}).label||'-'}`;
+  $('#sc_clips').innerHTML = (s.clips||[]).map((c,i)=>{ const r=(s.clip_results||[])[i]||{}; const exp={FALL:'낙상 의심',NO_FALL:'낙상 없음',LONG_LIE:'장시간 누움',REDETECT:'녹화 때와 비교'}[c.expect];
+    return `<tr><td>${i+1}</td><td>${c.action}</td><td>${exp}</td><td>${r.v2_kind?(r.v2_kind+' '+r.v2_first+'초'):(r.clip?'없음':'-')}</td><td>${r.v1_first!=null?('경고 '+r.v1_first+'초'):(r.clip?'없음':'-')}</td><td>${r.recovered_at!=null?r.recovered_at+'초':'-'}</td><td>${r.max_lie_s!=null?f1(r.max_lie_s,1)+'초':'-'}</td></tr>`}).join('');
+  const ev = await (await fetch('/api/events?n=10')).json();
+  const mine = ev.events.filter(e=>e.source==='replay' && e.scenario===s.id).slice(0,3);
+  $('#sc_ev').innerHTML = mine.length ? mine.map(e=>`재생 사건(test): <b>${e.kind_ko}</b> ${e.stage}단계 · 클립 ${e.clip} · 영상 ${e.video_time_s}초 · 관리자 ${e.admin.status_ko} · ${DLV(e.delivery)}`).join('<br>') : '이 재생의 관제 사건 없음';
+}
+setMode(MODE); loadConfig(); loadCatalog(); loadHist(); loadEvents(); loadScen(); loadRec(); loadRuns();
+setInterval(scTick, 500); setInterval(rcTick, 300); setInterval(loadRuns, 5000);
 setInterval(tick, 300); setInterval(loadHist, 5000); setInterval(loadEvents, 3000);
 </script>
 </body>

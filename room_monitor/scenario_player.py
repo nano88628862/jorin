@@ -2,7 +2,8 @@
 
 S1~S5  : 사람 수행 실시간 시나리오(기존). live_runs/run_scenario.py 를 그대로 실행한다
          (Jetson 모니터에 안내 창, 판단은 '실제 카메라' 검출 서버). 실행 중 생긴 사건에는 scenario 번호를 붙인다.
-S6~S10 : 저장 데이터 재생 시나리오(신규). recordings/ 의 원본 영상(raw.mp4)과 그 프레임의 관절(keypoints.jsonl)을
+R1~R5  : 기존 촬영 데이터 재생(참고용, 2026-12-02 처음엔 S6~S10 이었으나 S6~S10 은 1분 녹화 시나리오로 바뀜).
+         + 녹화한 시나리오(live_runs/<시각>_<ID>/)를 같은 방식으로 '다시 검출' 할 수 있다. recordings/ 의 원본 영상(raw.mp4)과 그 프레임의 관절(keypoints.jsonl)을
          원본 촬영 시각 간격 그대로(배속 없음) 재생하면서 v2(fall_detector) 와 v1 에 넣어 실제로 판단한다.
          - 경고를 시간표나 시나리오 이름으로 만들지 않는다. 표시되는 판단은 전부 알고리즘 출력이다.
          - 여러 시도를 이어 붙인 '편집 영상'이다. 각 클립은 서 있는 장면에서 시작·끝나도록 잘랐고,
@@ -37,37 +38,53 @@ LVCOL = {"ok": (90, 220, 90), "info": (216, 168, 127), "watch": (63, 210, 255), 
 C = lambda ses, si, att, act, expect, start=("seg", "normal", -1.0), end=("stand_after", 12.0): dict(
     session=ses, si=si, attempt=att, action=act, expect=expect, start=start, end=end)
 REPLAY = {
-    "S6": dict(name="방향별 낙상 모사", subject="D", session_note="collect_20261202_145801_P01 (낙상 세트, 정면 카메라)",
+    "R1": dict(name="방향별 낙상 모사", subject="D", session_note="collect_20261202_145801_P01 (낙상 세트, 정면 카메라)",
                purpose="앞·왼쪽·오른쪽·뒤 방향 낙상 모사에서 방향별 검출 차이 확인 (뒤로 넘어짐은 개발 데이터에서 v1 0/4 → v2 2/4)",
                clips=[C("collect_20261202_145801_P01", 0, 2, "앞으로 넘어지기", "FALL", start=("seg", "transition", -2.5)),
                       C("collect_20261202_145801_P01", 1, 1, "왼쪽으로 쓰러지기", "FALL", start=("seg", "transition", -2.5)),
                       C("collect_20261202_145801_P01", 2, 1, "오른쪽으로 쓰러지기", "FALL", start=("seg", "transition", -2.5)),
                       C("collect_20261202_145801_P01", 3, 1, "뒤로 넘어지기", "FALL", start=("seg", "transition", -2.5))]),
-    "S7": dict(name="일상생활 중 낙상 모사", subject="B", session_note="collect_20261202_140329_P01 (낙상 세트)",
+    "R2": dict(name="일상생활 중 낙상 모사", subject="B", session_note="collect_20261202_140329_P01 (낙상 세트)",
                purpose="의자에서 바닥으로 이동·일어서다 주저앉기·벽 짚고 주저앉기 등 생활 중 낙상 (결과 자세가 앉음/누움으로 다름)",
                clips=[C("collect_20261202_140329_P01", 4, 3, "의자에서 바닥으로", "FALL", start=("stand_before", "normal", 15.0)),
                       C("collect_20261202_140329_P01", 5, 5, "일어서다 주저앉기", "FALL", start=("seg", "normal", -1.0)),
                       C("collect_20261202_140329_P01", 7, 1, "벽 짚고 주저앉기", "FALL", start=("seg", "transition", -2.5))]),
-    "S8": dict(name="정상 행동·오탐 검증", subject="B", session_note="collect_20261202_141236_P01 (정상 행동 세트)",
+    "R3": dict(name="정상 행동·오탐 검증", subject="B", session_note="collect_20261202_141236_P01 (정상 행동 세트)",
                purpose="바닥 앉기·물건 줍기·신발끈·스트레칭·플랭크에서 낙상 오경고 여부 (바닥 앉기는 개발 데이터 오경고 사례 포함)",
                clips=[C("collect_20261202_141236_P01", 0, 1, "바닥에 일부러 앉기", "NO_FALL"),
                       C("collect_20261202_141236_P01", 2, 1, "물건 줍기", "NO_FALL", end=("take_end", 0)),
                       C("collect_20261202_141236_P01", 3, 1, "쪼그려 신발끈 묶기", "NO_FALL", end=("take_end", 0)),
                       C("collect_20261202_141236_P01", 6, 1, "스트레칭", "NO_FALL", start=("seg", "action", -1.0)),
                       C("collect_20261202_141236_P01", 7, 1, "팔굽혀펴기·플랭크", "NO_FALL", start=("seg", "transition", -1.0))]),
-    "S9": dict(name="불안정 행동 및 자세 변화", subject="C", session_note="collect_20261202_145100_P01 (낙상 전 징후 세트)",
+    "R4": dict(name="불안정 행동 및 자세 변화", subject="C", session_note="collect_20261202_145100_P01 (낙상 전 징후 세트)",
                purpose="비틀거림·일어서다 다시 앉기·벽 짚기·머리 짚기 — 현재 알고리즘은 불안정 행동을 판단하지 않음(근거 데이터 없음). 오경고 없는지와 판단 범위의 한계 확인",
                clips=[C("collect_20261202_145100_P01", 0, 1, "비틀거리며 걷기", "NO_FALL", start=("seg", "action", -1.0), end=("take_end", 0)),
                       C("collect_20261202_145100_P01", 1, 1, "일어서다 다시 앉기", "NO_FALL", start=("seg", "normal", -1.0), end=("take_end", 0)),
                       C("collect_20261202_145100_P01", 2, 1, "벽 짚고 서 있기", "NO_FALL", start=("seg", "action", -1.0), end=("take_end", 0)),
                       C("collect_20261202_145100_P01", 3, 1, "머리 짚고 서 있기", "NO_FALL", start=("seg", "action", -1.0), end=("take_end", 0))]),
-    "S10": dict(name="장시간 누움 및 응급관제센터 통합", subject="A", session_note="collect_20261202_132606_P01 (낙상 세트)",
+    "R5": dict(name="장시간 누움 및 응급관제센터 통합", subject="A", session_note="collect_20261202_132606_P01 (낙상 세트)",
                 purpose="쓰러진 뒤 약 17초 바닥 누움(급하강 경로가 놓치고 장시간 누움 10초로 잡히는 실제 사례) → 일어나 정상 복귀 → 새 낙상(새 사건). "
                         "관제센터에서 확인·처리 버튼으로 사건 처리까지 확인. 30초 단계 상향은 실제 영상 없음(추가 촬영 필요)",
                 clips=[C("collect_20261202_132606_P01", 1, 1, "왼쪽으로 쓰러진 뒤 오래 누움 → 일어남", "LONG_LIE", start=("seg", "transition", -3.0), end=("stand_after", 15.0)),
                        C("collect_20261202_132606_P01", 2, 2, "오른쪽으로 쓰러짐 → 일어남", "FALL", start=("seg", "transition", -3.0), end=("stand_after", 15.0))]),
 }
-EXPECT_KO = {"FALL": "낙상 의심 경고", "NO_FALL": "낙상 의심 없음", "LONG_LIE": "장시간 누움 확인 필요(또는 낙상 의심)"}
+EXPECT_KO = {"FALL": "낙상 의심 경고", "NO_FALL": "낙상 의심 없음", "LONG_LIE": "장시간 누움 확인 필요(또는 낙상 의심)",
+             "REDETECT": "녹화본 다시 검출 (녹화 때 결과와 비교)"}
+
+
+def recorded_run(dirname):
+    """live_runs/<시각>_<ID>/ 녹화본 → 재생 시나리오 정의 (클립 1개, 녹화 당시 바닥 영역 사용)."""
+    d = os.path.join(RUNS, os.path.basename(dirname))
+    summ = json.load(open(os.path.join(d, "summary.json")))
+    if summ.get("kind") != "live_recording" or not os.path.exists(os.path.join(d, "keypoints.jsonl")):
+        raise ValueError("관절이 저장된 녹화본이 아님 (S1~S10 녹화 기능으로 만든 폴더만 가능)")
+    n = summ["video"]["frames"]
+    clip = dict(session=d, si=0, attempt=1, action=f"{summ['scenario']} {summ['name']} 녹화본", expect="REDETECT",
+                v_start=1, v_end=n, duration_s=summ["video"].get("real_seconds"), orig_start=summ["started"][11:],
+                expect_ko=EXPECT_KO["REDETECT"])
+    return dict(id="REC:" + os.path.basename(d), kind="replay", name=f"녹화본 다시 검출 — {summ['scenario']} {summ['name']}",
+                subject=summ.get("subject", ""), session_note=os.path.basename(d), purpose="녹화한 영상·관절을 다시 v2·v1 에 넣어 판단",
+                clips=[clip], duration_s=clip["duration_s"], edited=False, roi=summ.get("floor_roi"))
 
 
 def _session(name):
@@ -81,16 +98,17 @@ class _Src:
     @classmethod
     def get(cls, name):
         if name not in cls.cache:
-            fr = DS.load_frames(_session(name))
+            fr = DS.load_frames(_session(name) if not os.path.isabs(name) else {"name": os.path.basename(name), "dir": name})
             vf = fr["vframe"]
             idx = {int(v): i for i, v in enumerate(vf) if v > 0}
             cap_ts = {}
-            with open(os.path.join(REC, name, "frames.csv")) as fp:
+            base = name if os.path.isabs(name) else os.path.join(REC, name)
+            with open(os.path.join(base, "frames.csv")) as fp:
                 next(fp)
                 for line in fp:
                     a, _, c = line.strip().split(",")
                     cap_ts[int(a)] = float(c)
-            summ = json.load(open(os.path.join(REC, name, "summary.json")))
+            summ = json.load(open(os.path.join(base, "summary.json")))
             cls.cache[name] = dict(fr=fr, idx=idx, ts=cap_ts, summary=summ, fps=summ["video"]["measured_fps"],
                                    nvideo=summ["video"]["frames"])
         return cls.cache[name]
@@ -147,11 +165,6 @@ def resolve(sid):
 
 def catalog():
     out = []
-    for sid, sc in LIVE.SCENARIOS.items():
-        out.append(dict(id=sid, kind="live", name=sc["name"], place=sc["place"], duration_s=sc["steps"][-1][1],
-                        purpose="사람이 카메라 앞에서 직접 수행 (실시간 카메라 판단, Jetson 모니터에 안내 창)",
-                        steps=[dict(t0=a, t1=b, cue=c) for a, b, c in sc["steps"]],
-                        expect=[dict(kind=k, t0=a, t1=b, desc=d) for k, a, b, d in sc["expect"]]))
     for sid in REPLAY:
         try:
             out.append(resolve(sid))
@@ -169,7 +182,8 @@ def _v1_boundary(d):
 class ReplayRun:
     def __init__(self, sc, events, run_id):
         self.sc, self.em, self.run_id = sc, events, run_id
-        self.det = F2.FallDetector(roi=FLOOR_ROI_1202)
+        self.roi = sc["roi"] if "roi" in sc else FLOOR_ROI_1202
+        self.det = F2.FallDetector(roi=self.roi)
         self.v1 = F1.FallDetector()
         self.jpg, self.seq, self.cond = None, 0, threading.Condition()
         self.paused, self.stop_flag, self.done = False, False, False
@@ -227,7 +241,7 @@ class ReplayRun:
                     break
                 play_off += 1.0
                 t_virtual0 += 1.0
-            cap = cv2.VideoCapture(os.path.join(REC, c["session"], "raw.mp4"))
+            cap = cv2.VideoCapture(os.path.join(c["session"] if os.path.isabs(c["session"]) else os.path.join(REC, c["session"]), "raw.mp4"))
             cap.set(cv2.CAP_PROP_POS_FRAMES, c["v_start"] - 1)
             ts0 = S["ts"].get(c["v_start"])
             clip_t = 0.0
@@ -291,7 +305,8 @@ class ReplayRun:
 
     def _overlay(self, img, k, b, out, o1, c, ci, vt, ts):
         img = img.copy()
-        cv2.polylines(img, [np.array(FLOOR_ROI_1202, np.int32).reshape(-1, 1, 2)], True, (255, 200, 0), 1)
+        if self.roi:
+            cv2.polylines(img, [np.array(self.roi, np.int32).reshape(-1, 1, 2)], True, (255, 200, 0), 1)
         if k is not None:
             for a, bb in SKEL:
                 if k[a][2] >= 0.5 and k[bb][2] >= 0.5:
@@ -313,14 +328,14 @@ class ReplayRun:
         return img
 
     def _save(self):
-        d = os.path.join(RUNS, time.strftime("%Y%m%d_%H%M%S_") + self.sc["id"] + "_replay")
+        d = os.path.join(RUNS, time.strftime("%Y%m%d_%H%M%S_") + self.sc["id"].replace("REC:", "redetect_") + "_replay")
         os.makedirs(d, exist_ok=True)
         evs = [e for e in self.em.list(300) if e.get("source") == "replay" and e.get("scenario") == self.sc["id"]
                and e["created_ts"] >= self.t_wall_start - 1]
         summ = dict(scenario=self.sc["id"], name=self.sc["name"], kind="replay(저장 데이터 재생, 편집 영상)" if self.sc["edited"] else "replay",
                     run_id=self.run_id, started=self.started, finished=time.strftime("%F %T"), stopped_early=self.stop_flag,
                     played_s=round(self.t_play, 1), planned_s=self.sc["duration_s"], algo_v2=F2.VERSION, params_v2=self.det.p,
-                    floor_roi="FLOOR_ROI_1202 (촬영 당시 카메라 기준)",
+                    floor_roi=self.roi, source_dirs=sorted({c["session"] for c in self.sc["clips"]}),
                     clips=[dict({k: c[k] for k in ("session", "si", "attempt", "action", "v_start", "v_end", "duration_s", "orig_start", "expect")},
                                 result=r) for c, r in zip(self.sc["clips"], self.clip_res)],
                     events=[dict(id=e["id"], kind=e["kind"], stage=e["stage"], clip=e.get("clip"), video_time_s=e.get("video_time_s"),
@@ -381,7 +396,13 @@ class Manager:
         with self.lock:
             if self.busy():
                 return {"ok": False, "msg": "다른 시나리오가 실행 중입니다. 중지 후 시작하세요."}
-            sc = self._find(sid)
+            if sid.startswith("REC:"):
+                try:
+                    sc = recorded_run(sid[4:])
+                except Exception as e:
+                    return {"ok": False, "msg": str(e)}
+            else:
+                sc = self._find(sid)
             if not sc or sc.get("error"):
                 return {"ok": False, "msg": "시나리오 없음" if not sc else sc["error"]}
             run_id = time.strftime("%H%M%S_") + sid

@@ -1,0 +1,164 @@
+{
+ "scenario": "S6",
+ "name": "방향별 낙상 모사",
+ "kind": "replay(저장 데이터 재생, 편집 영상)",
+ "run_id": "173051_S6",
+ "started": "2026-12-02 17:30:51",
+ "finished": "2026-12-02 17:31:40",
+ "stopped_early": true,
+ "played_s": 48.2,
+ "planned_s": 110.4,
+ "algo_v2": "v2.0",
+ "params_v2": {
+  "kp_thr": 0.5,
+  "v_fall": 0.8,
+  "low_drop": 1.0,
+  "low_hyst": 0.0,
+  "alt_hip": 0.4,
+  "alt_head": 1.2,
+  "alt_box": 0.45,
+  "dwell": 3.0,
+  "window": 3.0,
+  "lie_watch": 3.0,
+  "lie_long": 10.0,
+  "lie_escalate": 30.0,
+  "lie_torso": 60.0,
+  "lie_box": 0.45,
+  "lie_drop": 0.6,
+  "alert_unknown_location": true,
+  "recover": 2.0,
+  "unknown_after": 1.0,
+  "gap_max": 0.5,
+  "grace": 5.0,
+  "ref_max_age": 120.0,
+  "change_v": 0.5
+ },
+ "floor_roi": "FLOOR_ROI_1202 (촬영 당시 카메라 기준)",
+ "clips": [
+  {
+   "session": "collect_20261202_145801_P01",
+   "si": 0,
+   "attempt": 2,
+   "action": "앞으로 넘어지기",
+   "v_start": 1412,
+   "v_end": 2093,
+   "duration_s": 23.4,
+   "orig_start": "14:58:49",
+   "expect": "FALL",
+   "result": {
+    "clip": 1,
+    "action": "앞으로 넘어지기",
+    "expect": "FALL",
+    "v2_first": 7.77,
+    "v2_kind": "FALL",
+    "v1_first": 5.77,
+    "recovered_at": null,
+    "max_lie_s": 16.7,
+    "states": [
+     [
+      0.0,
+      "INIT"
+     ],
+     [
+      0.9,
+      "NORMAL"
+     ],
+     [
+      3.3,
+      "CHANGE"
+     ],
+     [
+      3.8,
+      "DESCENT"
+     ],
+     [
+      4.1,
+      "CHANGE"
+     ],
+     [
+      4.2,
+      "DESCENT"
+     ],
+     [
+      4.5,
+      "CHANGE"
+     ],
+     [
+      4.5,
+      "DESCENT"
+     ],
+     [
+      4.7,
+      "CHANGE"
+     ],
+     [
+      4.8,
+      "DESCENT"
+     ],
+     [
+      7.8,
+      "FALL"
+     ]
+    ]
+   },
+   "v2_ok": true,
+   "v1_ok": true
+  },
+  {
+   "session": "collect_20261202_145801_P01",
+   "si": 1,
+   "attempt": 1,
+   "action": "왼쪽으로 쓰러지기",
+   "v_start": 2400,
+   "v_end": 3180,
+   "duration_s": 26.9,
+   "orig_start": "14:59:23",
+   "expect": "FALL",
+   "result": {
+    "clip": 2,
+    "action": "왼쪽으로 쓰러지기",
+    "expect": "FALL",
+    "v2_first": null,
+    "v2_kind": null,
+    "v1_first": 0.0,
+    "recovered_at": null,
+    "max_lie_s": 16.19,
+    "states": [
+     [
+      0.0,
+      "FALL"
+     ]
+    ]
+   },
+   "v2_ok": false,
+   "v1_ok": true
+  }
+ ],
+ "events": [
+  {
+   "id": "EVT-20261202-173059-b20b",
+   "kind": "FALL",
+   "stage": 1,
+   "clip": 1,
+   "video_time_s": 7.77,
+   "recovered": false,
+   "delivery": {
+    "pull": {
+     "status": "waiting",
+     "received_at": null,
+     "received_ts": null,
+     "by": null
+    },
+    "push": {
+     "status": "disabled",
+     "attempts": 0,
+     "last_error": null,
+     "delivered_at": null,
+     "delivered_ts": null,
+     "next_try": 1796200259.6858647
+    }
+   },
+   "admin": "new"
+  }
+ ]
+}

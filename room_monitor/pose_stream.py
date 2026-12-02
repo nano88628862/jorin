@@ -25,7 +25,8 @@ import numpy as np
 from ultralytics import YOLO
 import posture, collect, scenarios
 import fall_detector, fall_detector_v1, live_test, events   # 개선 판단 v2 + v1(비교) + 테스트 기록 + 사건/관제 연동
-import scenario_player   # S1~S10 시나리오 (S1~S5 사람 수행 실시간, S6~S10 저장 데이터 재생)
+import scenario_player   # R1~R5 기존 촬영 데이터 재생 + 녹화본 다시 검출
+import scenario_rec      # S1~S10 1분 단계 시나리오 녹화 (원본 영상·관절·판단 저장)
 import queue
 
 _HERE0 = os.path.dirname(os.path.abspath(__file__))
@@ -240,6 +241,7 @@ class Detector:
             except Exception as e:   # 관제 연동 오류가 검출을 멈추지 않게
                 self.fall_out["event_error"] = str(e)[:200]
             lt.feed(cap_ts, fo)
+            srec.on_detect(seq, cap_ts, persons, main, raw, label, fo, f1o, self.infer_ms)
 
             self.sess.record(persons, main, raw, fr, dict(
                 cam_seq=seq, cap_ts=cap_ts, pred_smooth=label, feat=self.state["feat"], hip=hip, hip_v=hip_v,
@@ -481,6 +483,15 @@ class H(BaseHTTPRequestHandler):
         elif p == "/api/test/catalog":
             self._json({"tests": live_test.TESTS, "params": det.fall.p, "states": fall_detector.STATES,
                         "version": fall_detector.VERSION})
+        elif p == "/api/rec/catalog":
+            self._json({"scenarios": [dict(id=k, name=v["name"], place=v["place"], duration_s=v["steps"][-1][1],
+                                           steps=[dict(t0=a, t1=b, cue=c) for a, b, c in v["steps"]],
+                                           expect=[dict(kind=k2, t0=a, t1=b, desc=d) for k2, a, b, d in v["expect"]])
+                                      for k, v in scenario_rec.RS.SCENARIOS.items()]})
+        elif p == "/api/rec/state":
+            self._json(srec.snapshot())
+        elif p == "/api/rec/runs":
+            self._json({"runs": scenario_rec.list_runs(int(q.get("n", "40")))})
         elif p == "/api/scenarios":
             self._json({"scenarios": scen.catalog()})
         elif p == "/api/scenario/state":
@@ -632,6 +643,21 @@ class H(BaseHTTPRequestHandler):
             inc = det.fall.incident
             before = [inc["seq"]] if inc else []
             self._json(lt.start(str(body.get("test", "")), body.get("tester", ""), body.get("note", ""), seqs_before=before))
+        elif p == "/api/rec/start":
+            if sess.active:
+                return self._json({"ok": False, "msg": "데이터 수집 촬영 중에는 시나리오 녹화를 시작할 수 없습니다"})
+            self._json(srec.start(str(body.get("id", "")), body.get("subject", ""), body.get("note", "")))
+        elif p == "/api/rec/stop":
+            self._json(srec.stop())
+        elif p == "/api/rec/pause":
+            self._json(srec.pause(bool(body.get("on", True))))
+        elif p == "/api/rec/restart":
+            self._json(srec.restart())
+        elif p == "/api/rec/sequence":
+            if sess.active:
+                return self._json({"ok": False, "msg": "데이터 수집 촬영 중에는 시나리오 녹화를 시작할 수 없습니다"})
+            self._json(srec.sequence([str(x) for x in body.get("ids", [])][:10], body.get("subject", ""), body.get("note", ""),
+                                     float(body.get("gap", 10))))
         elif p == "/api/scenario/start":
             if sess.active and str(body.get("id", "")) in ("S1", "S2", "S3", "S4", "S5"):
                 return self._json({"ok": False, "msg": "데이터 수집 촬영 중에는 사람 수행 시나리오를 시작할 수 없습니다"})
@@ -698,7 +724,14 @@ sess = collect.Session(REC)
 ev = events.EventManager(algo_version=fall_detector.VERSION, params_fn=lambda: dict(det.fall.p))
 lt = live_test.LiveTest(events=ev, version_fn=lambda: (dict(det.fall.p), fall_detector.VERSION))
 scen = scenario_player.Manager(ev)
-g = Grabber(on_frame=sess.on_cam_frame)
+srec = scenario_rec.Recorder(ev, fall_detector.VERSION, params_fn=lambda: dict(det.fall.p), cam_fps_fn=lambda: g.fps,
+                             roi_fn=lambda: det.fall.roi)
+
+
+def _on_cam_frame(f, seq, ts):   # 카메라 프레임: 데이터 수집 세션 + 시나리오 녹화
+    sess.on_cam_frame(f, seq, ts)
+    srec.on_frame(f, seq, ts)
+g = Grabber(on_frame=_on_cam_frame)
 det = Detector(g, sess, model, model_path)
 print(f"detect+collect mode: {model_path} on http://{a.host}:{a.port}/", flush=True)
 try:

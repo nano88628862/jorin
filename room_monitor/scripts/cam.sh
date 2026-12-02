@@ -44,6 +44,14 @@ start() {
 
 stop() {
   if ! running; then echo "실행 중 아님"; rm -f "$PIDF"; return 0; fi
+  # 안전장치: 데이터 수집 촬영 중(rec=on)이거나 시나리오 녹화 중이면 중지·재시작 거부 (FORCE=1 로만 강제)
+  if [ "${FORCE:-0}" != 1 ]; then
+    local h; h=$(curl -s -m 2 "http://127.0.0.1:$PORT/health" || true)
+    if echo "$h" | grep -q "rec=on"; then
+      echo "거부: 데이터 수집 촬영 중입니다 (rec=on). 촬영을 끝낸 뒤 다시 실행하세요. 강제: FORCE=1 $0 ${CMD:-stop}"; return 3; fi
+    if curl -s -m 2 "http://127.0.0.1:$PORT/api/rec/state" | grep -q '"active": true'; then
+      echo "거부: 시나리오 녹화 중입니다. 녹화를 끝낸 뒤 다시 실행하세요. 강제: FORCE=1 $0 ${CMD:-stop}"; return 3; fi
+  fi
   local pid; pid=$(cat "$PIDF")
   kill "$pid"
   for _ in $(seq 1 10); do kill -0 "$pid" 2>/dev/null || break; sleep 0.3; done
@@ -61,7 +69,7 @@ status() {
 
 MODE="${2:-}"
 case "${1:-status}" in
-  start) start ;; stop) stop ;; restart) stop; start ;; status) status ;;
+  start) start ;; stop) CMD=stop stop ;; restart) CMD=restart; stop && start ;; status) status ;;
   log) tail -n "${2:-40}" "$LOG" ;;
   *) echo "usage: $0 start [detect]|stop|restart [detect]|status|log [N]"; exit 2 ;;
 esac
