@@ -174,3 +174,79 @@ Traceback (most recent call last):
     self._event("flag", step=self.i, kind=kind, value=self.cur["occlusion_test"])
 TypeError: Session._event() got multiple values for argument 'kind'
 ----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 46500)
+Traceback (most recent call last):
+  File "/usr/lib/python3.10/socketserver.py", line 683, in process_request_thread
+    self.finish_request(request, client_address)
+  File "/usr/lib/python3.10/socketserver.py", line 360, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "/usr/lib/python3.10/socketserver.py", line 747, in __init__
+    self.handle()
+  File "/usr/lib/python3.10/http/server.py", line 433, in handle
+    self.handle_one_request()
+  File "/usr/lib/python3.10/http/server.py", line 421, in handle_one_request
+    method()
+  File "/home/jorin/room_monitor/pose_stream.py", line 490, in do_POST
+    self._json(sess.flag(str(body.get("kind", ""))))
+  File "/home/jorin/room_monitor/collect.py", line 225, in flag
+    self._event("flag", step=self.i, kind=kind, value=self.cur["occlusion_test"])
+TypeError: Session._event() got multiple values for argument 'kind'
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 46520)
+Traceback (most recent call last):
+  File "/usr/lib/python3.10/socketserver.py", line 683, in process_request_thread
+    self.finish_request(request, client_address)
+  File "/usr/lib/python3.10/socketserver.py", line 360, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "/usr/lib/python3.10/socketserver.py", line 747, in __init__
+    self.handle()
+  File "/usr/lib/python3.10/http/server.py", line 433, in handle
+    self.handle_one_request()
+  File "/usr/lib/python3.10/http/server.py", line 421, in handle_one_request
+    method()
+  File "/home/jorin/room_monitor/pose_stream.py", line 490, in do_POST
+    self._json(sess.flag(str(body.get("kind", ""))))
+  File "/home/jorin/room_monitor/collect.py", line 225, in flag
+    self._event("flag", step=self.i, kind=kind, value=self.cur["occlusion_test"])
+TypeError: Session._event() got multiple values for argument 'kind'
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 46586)
+Traceback (most recent call last):
+  File "/usr/lib/python3.10/socketserver.py", line 683, in process_request_thread
+    self.finish_request(request, client_address)
+  File "/usr/lib/python3.10/socketserver.py", line 360, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "/usr/lib/python3.10/socketserver.py", line 747, in __init__
+    self.handle()
+  File "/usr/lib/python3.10/http/server.py", line 433, in handle
+    self.handle_one_request()
+  File "/usr/lib/python3.10/http/server.py", line 421, in handle_one_request
+    method()
+  File "/home/jorin/room_monitor/pose_stream.py", line 490, in do_POST
+    self._json(sess.flag(str(body.get("kind", ""))))
+  File "/home/jorin/room_monitor/collect.py", line 225, in flag
+    self._event("flag", step=self.i, kind=kind, value=self.cur["occlusion_test"])
+TypeError: Session._event() got multiple values for argument 'kind'
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 46698)
+Traceback (most recent call last):
+  File "/usr/lib/python3.10/socketserver.py", line 683, in process_request_thread
+    self.finish_request(request, client_address)
+  File "/usr/lib/python3.10/socketserver.py", line 360, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "/usr/lib/python3.10/socketserver.py", line 747, in __init__
+    self.handle()
+  File "/usr/lib/python3.10/http/server.py", line 433, in handle
+    self.handle_one_request()
+  File "/usr/lib/python3.10/http/server.py", line 421, in handle_one_request
+    method()
+  File "/home/jorin/room_monitor/pose_stream.py", line 490, in do_POST
+    self._json(sess.flag(str(body.get("kind", ""))))
+  File "/home/jorin/room_monitor/collect.py", line 225, in flag
+    self._event("flag", step=self.i, kind=kind, value=self.cur["occlusion_test"])
+TypeError: Session._event() got multiple values for argument 'kind'
+----------------------------------------
