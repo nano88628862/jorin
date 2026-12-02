@@ -1,0 +1,25 @@
+﻿true,pred,cause,frames
+STAND,SIT,관절 충분 → 규칙·임계값 오판,4051
+SIT,STAND,관절 충분 → 규칙·임계값 오판,1092
+SIT,SQUAT,관절 충분 → 규칙·임계값 오판,1067
+LYING,BEND,관절 충분 → 규칙·임계값 오판,712
+SQUAT,LYING,관절 충분 → 규칙·임계값 오판,565
+LYING,UNKNOWN,관절 부족으로 판단 보류,531
+LYING,SIT,관절 충분 → 규칙·임계값 오판,478
+SQUAT,SIT,관절 충분 → 규칙·임계값 오판,387
+BEND,STAND,관절 충분 → 규칙·임계값 오판,345
+BEND,LYING,관절 충분 → 규칙·임계값 오판,289
+SQUAT,BEND,관절 충분 → 규칙·임계값 오판,271
+STAND,LYING,관절 충분 → 규칙·임계값 오판,269
+STAND,NONE,사람 미검출,260
+SQUAT,STAND,관절 충분 → 규칙·임계값 오판,195
+STAND,BEND,관절 충분 → 규칙·임계값 오판,161
+LYING,SQUAT,관절 충분 → 규칙·임계값 오판,89
+SQUAT,SIT,다리 관절 누락 상태 오판,75
+LYING,STAND,관절 충분 → 규칙·임계값 오판,18
+STAND,UNKNOWN,관절 부족으로 판단 보류,13
+BEND,UNKNOWN,관절 부족으로 판단 보류,7
+SQUAT,UNKNOWN,관절 부족으로 판단 보류,6
+BEND,SIT,관절 충분 → 규칙·임계값 오판,5
+LYING,NONE,사람 미검출,5
+BEND,LYING,다리 관절 누락 상태 오판,2
