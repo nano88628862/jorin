@@ -27,6 +27,7 @@ import posture, collect, scenarios
 import fall_detector, fall_detector_v1, live_test, events   # 개선 판단 v2 + v1(비교) + 테스트 기록 + 사건/관제 연동
 import scenario_player   # R1~R5 기존 촬영 데이터 재생 + 녹화본 다시 검출
 import scenario_rec      # S1~S10 1분 단계 시나리오 녹화 (원본 영상·관절·판단 저장)
+import vital_watch       # 낙상 사건 중 레이더 호흡 신호 추적 (2026-12-03)
 import queue
 import radar as radar_mod   # 2026-12-03: IWR6843ISK Vital Signs + People Tracking 수신
 
@@ -248,6 +249,13 @@ class Detector:
                 ev.on_detector(fo, snapshot_fn=lambda: self.jpg, cam_ok=True)
             except Exception as e:   # 관제 연동 오류가 검출을 멈추지 않게
                 self.fall_out["event_error"] = str(e)[:200]
+            try:   # 낙상 사건 중 레이더 바이탈 추적 → 호흡 약함 의심이면 같은 관제 사건을 3단계로
+                vs = vwatch.update(cap_ts, fo, rad)
+                self.fall_out["vital"] = vs
+                fo = dict(fo, vital=vs)
+                ev.on_vital(vs, fo)
+            except Exception as e:
+                self.fall_out["vital_error"] = str(e)[:200]
             lt.feed(cap_ts, fo)
             srec.on_detect(seq, cap_ts, persons, main, raw, label, fo, f1o, self.infer_ms)
 
@@ -562,7 +570,7 @@ class H(BaseHTTPRequestHandler):
         elif p == "/radar":
             self._page("radar.html")
         elif p == "/api/radar/state":
-            self._json(rad.state() if rad else {"status": "꺼짐(--radar off)"})
+            self._json(dict(rad.state(), vital_watch=det.fall_out.get("vital")) if rad else {"status": "꺼짐(--radar off)"})
         elif p == "/api/radar/ping":
             self._json({"t": time.time()})
         elif p == "/api/radar/stream":   # 레이더 프레임마다(약 11Hz) 1건
@@ -599,6 +607,7 @@ class H(BaseHTTPRequestHandler):
                        f"{'ok' if alive else 'stale'} mode=detect fps={det.fps:.1f} persons={det.state['persons']} "
                        f"posture={det.state['label']} rec={'on' if sess.active else 'off'} "
                        f"model={os.path.basename(model_path)} fall={det.fall_out.get('state')} "
+                       f"vital={(det.fall_out.get('vital') or {}).get('status', '-')} "
                        f"{rad.health() if rad else 'radar=disabled'}\n".encode())
         elif p == "/api/catalog":
             self._json({"catalog": scenarios.catalog(), "categories": scenarios.CATEGORIES, "views": collect.VIEWS,
@@ -760,6 +769,7 @@ class H(BaseHTTPRequestHandler):
 
 # 레이더 (2026-12-03): 실시간 수신·화면(/radar) 표시. 수집 세션 저장은 아직 안 함(recorded=False).
 rad = radar_mod.Radar(cfg=a.radar_cfg) if a.radar == "on" else None
+vwatch = vital_watch.VitalWatch(vital_watch.load_params())
 
 
 def radar_summary():

@@ -154,7 +154,7 @@ class Recorder:
                        persons=[persons[main]] if main is not None else [], nperson=len(persons),
                        v2=dict(state=fo.get("state"), lie_s=fo.get("lie_s"), low_s=fo.get("low_s"), hip_drop=fo.get("hip_drop"),
                                hip_v=fo.get("hip_v"), head_drop=fo.get("head_drop"), box_ratio=fo.get("box_ratio"),
-                               reason=fo.get("reason"), incident=fo.get("incident")),
+                               reason=fo.get("reason"), incident=fo.get("incident"), vital=fo.get("vital")),
                        v1=dict(state=f1o.get("state"), reason=f1o.get("reason")))
             c["kp"].write(json.dumps(row, ensure_ascii=False, default=float) + "\n")
             c["ndet"] += 1
@@ -165,7 +165,8 @@ class Recorder:
                                      label=fo.get("label", ""), reason=(fo.get("reason") or "")[:200], lie_s=fo.get("lie_s"),
                                      hip_drop=fo.get("hip_drop"), hip_v=fo.get("hip_v"), torso=fo.get("torso_deg"),
                                      posture_old=raw, v1=f1o.get("state"), persons=len(persons), inc_kind=inc.get("kind"),
-                                     inc_stage=inc.get("stage"), cam_ok=True))
+                                     inc_stage=inc.get("stage"), cam_ok=True,
+                                     vital=(fo.get("vital") or {}).get("status"), vital_dev=(fo.get("vital") or {}).get("breath_dev_med")))
             if t >= c["total"]:
                 finish = True
                 self.cur = None

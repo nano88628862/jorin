@@ -79,6 +79,11 @@ td b{font-variant-numeric:tabular-nums}
   <a class="pill" href="/">촬영 화면</a><a class="pill" href="/live">낙상 판단</a>
 </header>
 
+<div id="vwBox" class="card" style="margin-bottom:12px;border-width:2px">
+  <div style="display:flex;gap:14px;align-items:baseline;flex-wrap:wrap"><b style="font-size:13px;color:var(--muted)">낙상 후 바이탈 추적</b>
+    <span id="vwLab" style="font-size:22px;font-weight:800">-</span></div>
+  <div id="vwWhy" class="muted" style="font-size:13.5px;margin-top:4px"></div>
+</div>
 <div class="grid">
 <div>
   <div class="card">
@@ -330,6 +335,14 @@ function drawTop() {
 }
 
 function renderSlow() {
+  { const V = (st && st.vital_watch) || {status:'IDLE', status_ko:'대기 (낙상 사건 없음)', level:'info'};
+    const col = {ok:'var(--ok)', watch:'#ffd23f', warn:'#ff9a2e', alarm:'var(--bad)', sensor:'#8a93a6', info:'var(--line)'}[V.level] || 'var(--line)';
+    $('#vwBox').style.borderColor = col; $('#vwLab').style.color = V.level==='info' ? '' : col; $('#vwLab').textContent = V.status_ko || V.status;
+    const p = [];
+    if (V.breath_dev_med != null) p.push(`호흡 신호 세기 ${V.breath_dev_med}` + (V.threshold != null ? ` / 기준 ${V.threshold}` : '') + (V.baseline != null ? ` (본인 기준선 ${V.baseline})` : ''));
+    if (V.low_s > 0) p.push(`약한 상태 ${V.low_s}초`);
+    if (V.alerted) p.push(`경고 발생: 사건 후 ${V.alert_after_s}초 → 관제센터 3단계`);
+    $('#vwWhy').textContent = p.join(' · ') || '카메라가 낙상(또는 장시간 누움) 사건을 열면 레이더 호흡 신호 세기를 따라갑니다. 호흡수·심박 숫자는 판단에 쓰지 않습니다.'; }
   if (!st) return;
   const L = st.latency, V = st.vital_timing, S = st.sync;
   if (L) {

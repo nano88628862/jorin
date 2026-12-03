@@ -139,6 +139,7 @@ th{color:var(--muted);font-weight:600}
       <div class="card mode new test">
         <h2>개선 낙상 판단 v2 (fall_detector.py · 경로 A 급하강 / 경로 B 장시간 바닥 누움)</h2>
         <div class="banner" id="nb"><div class="big" id="newlab">-</div><div class="why" id="newwhy">-</div><div class="timer" id="timer"></div></div>
+        <div class="banner lv-info" id="vb" style="margin-top:8px"><div class="big" id="vlab" style="font-size:22px">바이탈 추적: -</div><div class="why" id="vwhy"></div></div>
         <div class="states" id="states"></div>
         <div class="crit" id="crit"></div>
         <div class="kv">
@@ -201,6 +202,7 @@ th{color:var(--muted);font-weight:600}
         <h2>진행</h2>
         <div class="banner lv-info" id="rc_ban"><div class="why" id="rc_head">대기</div><div class="big" id="rc_cue">-</div><div class="timer" id="rc_tim"></div><div class="why" id="rc_next"></div></div>
         <div class="banner" id="rc_det" style="margin-top:10px"><div class="big" id="rc_lab" style="font-size:28px">-</div><div class="why" id="rc_why"></div></div>
+        <div class="banner lv-info" id="rc_vb" style="margin-top:8px"><div class="big" id="rc_vlab" style="font-size:20px">바이탈 추적: -</div><div class="why" id="rc_vwhy"></div></div>
         <div class="kv">
           <div><small>현재 자세 (기존 판단)</small><b id="rc_post">-</b></div><div><small>바닥 누움 지속</small><b id="rc_lie">-</b></div>
           <div><small>v1 (비교)</small><b id="rc_v1" style="font-size:14px">-</b></div><div><small>녹화 프레임</small><b id="rc_fr">-</b></div>
@@ -261,6 +263,15 @@ th{color:var(--muted);font-weight:600}
 const $ = s => document.querySelector(s);
 let STATES = {}, LEVELS = {}, MODE = new URLSearchParams(location.search).get('mode') || (()=>{try{return localStorage.getItem('live_mode')||'new'}catch(e){return 'new'}})();
 let TESTS = [], prevSeq = null, prevEvId = null, actx = null, ROI = [], editing = false, CFG = {};
+function vitalBox(V, box, lab, why){ V = V || {status:'IDLE', status_ko:'대기 (낙상 사건 없음)', level:'info'};
+  $(box).className = 'banner lv-' + (V.level||'info') + (V.level==='alarm'?' blink':'');
+  $(lab).textContent = '레이더 바이탈: ' + (V.status_ko||V.status);
+  const parts = [];
+  if(V.breath_dev_med!=null) parts.push(`호흡 신호 세기 ${V.breath_dev_med}` + (V.threshold!=null?` (기준 ${V.threshold}${V.baseline!=null?', 본인 기준선 '+V.baseline:''})`:''));
+  if(V.low_s>0) parts.push(`약한 상태 ${V.low_s}초`);
+  if(V.alerted) parts.push(`호흡 약함 경고 발생 (사건 후 ${V.alert_after_s}초) — 관제센터 3단계 전달`);
+  if(V.status!=='IDLE' && V.br_raw!=null) parts.push(`참고: 호흡수 ${V.br_raw} · 심박 ${V.hr_raw} (신뢰 낮음)`);
+  $(why).textContent = parts.join(' · ') || '낙상 사건이 생기면 레이더 호흡 신호를 따라갑니다'; }
 const LVCOL = {ok:'var(--ok)',info:'var(--info)',watch:'var(--watch)',warn:'var(--warn)',alarm:'var(--bad)',sensor:'var(--sensor)'};
 const f1 = (v,d=1)=> (v===null||v===undefined) ? '-' : Number(v).toFixed(d);
 const store = (k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}, load = (k,d)=>{try{return localStorage.getItem(k)??d}catch(e){return d}};
@@ -362,6 +373,7 @@ async function tick(){
   const F = s.fall || {}; const S = F.state||'INIT', LV = F.level||'info';
   $('#nb').className = 'banner lv-' + LV + (LV==='alarm'?' blink':'');
   $('#newlab').textContent = STATES[S]||S; $('#newwhy').textContent = F.reason || '';
+  vitalBox(F.vital, '#vb', '#vlab', '#vwhy');
   const inc = F.incident;
   $('#timer').innerHTML = (F.lie_s>0?`바닥 누움 지속 <b>${f1(F.lie_s,1)}초</b> · `:'') + (F.low_s>0?`바닥 높이 유지 ${f1(F.low_s,1)}초 · `:'')
     + (inc&&!inc.recovered?`사건 #${inc.seq} ${inc.kind==='FALL'?'낙상 의심':'장시간 누움'} ${inc.stage}단계`:'') + (F.missing_s && F.alarm?` · 경고 유지 중 관절 미검출 ${F.missing_s}초`:'');
@@ -444,6 +456,7 @@ async function rcTick(){
   } else { $('#rc_ban').className='banner lv-info'; $('#rc_head').textContent = s.queue&&s.queue.length?`다음 녹화 대기: ${s.queue.join(', ')}`:'대기'; $('#rc_cue').textContent='-'; $('#rc_tim').textContent=''; $('#rc_next').textContent=''; lastCue=''; }
   $('#rc_det').className = 'banner lv-' + (F.level||'info') + (F.level==='alarm'?' blink':'');
   $('#rc_lab').textContent = (STATES[F.state]||F.state||'-') + ' (실시간 카메라)'; $('#rc_why').textContent = F.reason||'';
+  vitalBox(F.vital, '#rc_vb', '#rc_vlab', '#rc_vwhy');
   $('#rc_post').textContent = (st.labels||{})[F.posture]||F.posture||'-'; $('#rc_lie').textContent = f1(F.lie_s,1)+'초';
   $('#rc_v1').textContent = (st.fall_v1||{}).label||'-';
   const E = st.events||{}; const cur = E.current;

@@ -19,6 +19,8 @@ DIR = os.path.join(HERE, "events")
 SNAP = os.path.join(DIR, "snapshots")
 CFG = os.path.join(HERE, "cfg", "control_center.json")
 KIND_KO = {"FALL": "낙상 의심", "LONG_LIE": "장시간 바닥 누움 확인 필요", "TEST": "시험 이벤트"}
+QUIET = ("lie_time", "vital_time")   # 값만 바뀐 갱신: 화면(SSE)에는 보내고 webhook 은 보내지 않음
+# 단계: 1 = 사건 발생, 2 = 미확인 경고 단계 상향(누움 30초), 3 = 낙상 후 호흡 약함 의심(레이더, vital_watch.py)
 ADMIN_KO = {"new": "미확인", "acknowledged": "확인함", "responding": "대응 중", "resolved": "처리 완료", "false_alarm": "오경고 처리"}
 RETRY = [2, 5, 10, 30, 60]
 DEFAULT_CFG = {"camera_id": "room1-cam1", "camera_name": "1인실 카메라", "webhook_url": "", "control_center_url": ""}
@@ -85,14 +87,14 @@ class EventManager:
         ev["updated"] = time.strftime("%F %T")
         ev["updated_ts"] = round(time.time(), 3)
         self._log(ev, change)
-        self._save(force=change != "lie_time")
+        self._save(force=change not in QUIET)
         msg = json.dumps(dict(change=change, event=self.public(ev)), ensure_ascii=False)
         for q in list(self.subs):
             try:
                 q.put_nowait(msg)
             except queue.Full:
                 pass
-        if self.cfg.get("webhook_url") and change != "lie_time":
+        if self.cfg.get("webhook_url") and change not in QUIET:
             ev["delivery"]["push"].update(status="pending", next_try=time.time(), attempts=0)   # 변경 내용마다 새로 전달
             self.wake.set()
 
@@ -142,6 +144,33 @@ class EventManager:
             elif not inc["recovered"] and out.get("lie_s", 0) > ev.get("lie_s", 0) + 0.9:
                 self._metrics(ev, out)
                 self._publish(ev, "lie_time")
+
+    # ------------------------------------------------------------------ 레이더 바이탈 (vital_watch.py 결과, 실제 카메라 사건만)
+    VITAL_NOTIFY = ("WEAK", "RECOVERED", "NO_TARGET", "RADAR_OFF", "NORMAL")   # 이 상태로 바뀔 때 관제센터에 갱신 전달
+
+    def on_vital(self, vs, out):
+        inc = (out or {}).get("incident")
+        if not inc or not vs or vs.get("status") == "IDLE":
+            return
+        with self.lock:
+            eid = self.by_seq.get(("camera", inc["seq"]))
+            ev = self.events.get(eid) if eid else None
+            if ev is None or ev["admin"]["status"] in ("resolved", "false_alarm"):
+                return
+            prev = (ev.get("vital") or {}).get("status")
+            keep = ("status", "status_ko", "level", "breath_dev_med", "baseline", "threshold", "low_s", "alerted",
+                    "alert_after_s", "br_raw", "hr_raw", "reason", "note")
+            ev["vital"] = dict({k: vs.get(k) for k in keep}, updated=time.strftime("%F %T"))
+            st = vs["status"]
+            if st == "WEAK" and not ev.get("vital_alert"):
+                ev.update(vital_alert=True, vital_alert_at=time.strftime("%F %T"), stage=max(ev["stage"], 3),
+                          stage_reason="낙상 후 호흡 약함 의심 (레이더) — " + vs.get("reason", ""), escalated=time.strftime("%F %T"))
+                self._publish(ev, "vital_alert")
+            elif st != prev and st in self.VITAL_NOTIFY:
+                self._publish(ev, "vital_status")
+            elif time.time() - ev.get("_vital_pub", 0) >= 5.0:
+                ev["_vital_pub"] = time.time()
+                self._publish(ev, "vital_time")
 
     def _open_events(self, source=None):
         return [e for e in self.events.values() if e["admin"]["status"] not in ("resolved", "false_alarm")

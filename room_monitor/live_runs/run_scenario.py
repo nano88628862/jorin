@@ -253,6 +253,7 @@ SCENARIOS.update({
         (110, 120, "서 있기")],
         expect=[("no_fall", 0, 10, "처음 10초 경고 없음"),
                 ("alarm", 10, 60, "쓰러짐 → '낙상 의심' 또는 바닥 누움 '장시간 누움 확인 필요'"),
+                ("no_vital:WEAK", 10, 100, "숨쉬는 동안 레이더 '호흡 약함 의심' 없음"),
                 ("state:RECOVERED", 100, 122, "일어나 2초 서 있으면 '정상 자세 복귀'")]),
     "V10": dict(name="[바이탈] 낙상 후 숨 멈춤 모사", place="레이더 정면 1.5m 매트", steps=[
         (0, 10, "매트 앞에 서 있기 (기준 자세)"),
@@ -264,6 +265,8 @@ SCENARIOS.update({
         (110, 120, "서 있기")],
         expect=[("no_fall", 0, 10, "처음 10초 경고 없음"),
                 ("alarm", 10, 60, "쓰러짐 → '낙상 의심' 또는 바닥 누움 '장시간 누움 확인 필요'"),
+                ("no_vital:WEAK", 10, 50, "숨 참기 전에는 '호흡 약함 의심' 없음"),
+                ("vital:WEAK", 50, 95, "숨 참기 → 레이더 '호흡 약함 의심' (레이더 지연 5~10초 감안, 녹화 재검증: 50초 후 3~24초)"),
                 ("state:RECOVERED", 100, 122, "일어나 2초 서 있으면 '정상 자세 복귀'")]),
 })
 
@@ -517,6 +520,11 @@ def evaluate(expect, log):
                 prev_state = r["state"]
             ok = bool(hit)
             detail = f"{hit[0][0]:.1f}초에 '{hit[0][1]}' 시작" if hit else "구간 안에 경고 없음"
+        elif kind.startswith("vital:") or kind.startswith("no_vital:"):   # 레이더 바이탈 추적 상태 (vital_watch.py)
+            st = kind.split(":")[1]
+            hit = [r["t"] for r in win if r.get("vital") == st]
+            ok = bool(hit) if kind.startswith("vital:") else not hit
+            detail = (f"{hit[0]:.1f}초에 바이탈 '{st}'" if hit else f"구간 안에 바이탈 '{st}' 없음")
         elif kind.startswith("no_state:"):   # 구간 안에 상태 X 가 나오면 안 됨
             st = kind.split(":")[1]
             hit = [r["t"] for r in win if r["state"] == st]
