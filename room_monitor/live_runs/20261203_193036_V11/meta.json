@@ -1,0 +1,11 @@
+{
+ "schema": 2,
+ "subject": "P01",
+ "note": "강의실, 호흡곤란 모사 수집, 매트 1.5~1.8m, 들숨 Space",
+ "scenario": "V11",
+ "started": "2026-12-03 19:30:36",
+ "plan": "scenario",
+ "split": "dev",
+ "view": "정면",
+ "kind": "live_recording"
+}

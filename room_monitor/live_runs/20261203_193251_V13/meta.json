@@ -1,0 +1,11 @@
+{
+ "schema": 2,
+ "subject": "P01",
+ "note": "강의실, 크게 몰아쉬기 1회차, 매트 1.5~1.8m",
+ "scenario": "V13",
+ "started": "2026-12-03 19:32:51",
+ "plan": "scenario",
+ "split": "dev",
+ "view": "정면",
+ "kind": "live_recording"
+}
