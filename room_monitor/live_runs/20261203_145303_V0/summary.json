@@ -1,0 +1,89 @@
+{
+ "schema": 2,
+ "scenario": "V0",
+ "name": "[바이탈] 빈 공간",
+ "kind": "live_recording",
+ "subject": "",
+ "note": "",
+ "started": "2026-12-03 14:53:03",
+ "finished": "2026-12-03 14:54:08",
+ "planned_s": 60,
+ "duration_s": 60.0,
+ "stopped_early": false,
+ "stop_reason": null,
+ "auto_pass": true,
+ "checks": [
+  {
+   "kind": "no_fall",
+   "window": [
+    0,
+    62
+   ],
+   "expect": "빈 공간에서 '낙상 의심' 없음",
+   "ok": true,
+   "detail": "경고 없음"
+  }
+ ],
+ "state_sequence": [
+  [
+   0.03,
+   "NO_PERSON"
+  ]
+ ],
+ "first_fall_s": null,
+ "max_lie_s": 0,
+ "max_persons": 0,
+ "events": [],
+ "algo_v2": "v2.2",
+ "params_v2": {
+  "kp_thr": 0.5,
+  "v_fall": 0.8,
+  "low_drop": 1.0,
+  "low_hyst": 0.0,
+  "alt_hip": 0.4,
+  "alt_head": 1.2,
+  "alt_box": 0.45,
+  "dwell": 3.0,
+  "window": 3.0,
+  "cont_gap": 1.5,
+  "cont_v": 0.5,
+  "lie_watch": 3.0,
+  "lie_long": 10.0,
+  "lie_escalate": 30.0,
+  "lie_torso": 60.0,
+  "lie_box": 0.45,
+  "lie_drop": 0.6,
+  "alert_unknown_location": true,
+  "recover": 2.0,
+  "unknown_after": 1.0,
+  "gap_max": 0.5,
+  "grace": 5.0,
+  "ref_max_age": 120.0,
+  "change_v": 0.5
+ },
+ "floor_roi": null,
+ "steps": [
+  [
+   0,
+   60,
+   "레이더 정면 2m 안에 아무도 없게 (화면 밖으로 나가기)"
+  ]
+ ],
+ "expect": [
+  [
+   "no_fall",
+   0,
+   62,
+   "빈 공간에서 '낙상 의심' 없음"
+  ]
+ ],
+ "video": {
+  "file": "raw.mp4",
+  "frames": 1887,
+  "container_fps": 30.03,
+  "measured_fps": 29.023,
+  "real_seconds": 64.98
+ },
+ "keypoint_rows": 1885,
+ "note2": "자동 판정은 단계 시간표 구간과 실제 판단 상태 비교. 수행자가 안내와 다르게 움직였다면 raw.mp4 를 보고 판단"
+}
