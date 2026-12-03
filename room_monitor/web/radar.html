@@ -146,7 +146,7 @@ td b{font-variant-numeric:tabular-nums}
   <div class="card">
     <h2>카메라 · 레이더 위치 <span class="r muted" id="boxInfo"></span></h2>
     <div class="two">
-      <img class="cam" src="/stream" alt="카메라">
+      <img class="cam" id="camImg" alt="카메라">
       <canvas id="cvTop" height="300"></canvas>
     </div>
     <div class="lg"><span>위에서 본 모습 · 레이더는 아래 가운데 ▲</span><span><i style="background:#8fb3ff"></i>점구름</span>
@@ -415,7 +415,7 @@ loadCatalog();
 const PLAN_FROM = '2026-12-03 14:15:00';
 const PLAN = [
   {b: '0. 센서 점검 (5분)', tip: '카메라와 레이더가 같은 곳(정면 0.5~2m)을 보고 있는지 먼저 확인'},
-  {id: 'SYNC', n: 2, t: '카메라↔레이더 시간차 측정', note: '녹화 아님 · 아래 "데이터 지연" 카드의 버튼 → 20초간 정면 1~2m에서 좌우로 걷기'},
+  {id: 'SYNC', n: 2, t: '카메라↔레이더 시간차 측정', note: '이 줄을 누르면 바로 20초 측정 시작 → 정면 1~2m에서 좌우로 걷기 (녹화 아님)'},
   {id: 'V0', n: 1, note: '모두 화면·레이더 밖으로'},
   {b: '1. 의자 블록 — 레이더 정면 1m 의자, 의자 옆에 매트 (약 25분)'},
   {id: 'V1', n: 2, note: '들숨마다 Space · 끝나기 전 맥박 입력'},
@@ -461,13 +461,22 @@ function renderPlan() {
   $('#plan').innerHTML = h; $('#planSum').textContent = `${done}/${tot} 완료`;
   document.querySelectorAll('.planit').forEach(el => el.onclick = () => {
     const id = el.dataset.id;
-    if (id === 'SYNC') { $('#syncBtn').scrollIntoView({behavior: 'smooth', block: 'center'}); return; }
+    if (id === 'SYNC') { startSync(); return; }
     if (!recActive && scOf(id)) { $('#scSel').value = id; scDesc(); $('#recCard').scrollIntoView({behavior: 'smooth', block: 'start'}); }
   });
 }
 setInterval(() => { if (st && st.sync && !st.sync.running && st.sync.ok && st.sync.at !== lastSyncAt) { lastSyncAt = st.sync.at; syncDone++; renderPlan(); } }, 1000);
 setInterval(loadRuns, 5000);
 setTimeout(loadRuns, 600);
+
+// 카메라: MJPEG(/stream)는 포트 전달에서 멈추기 쉬워 스냅샷을 약 6fps로 다시 받음 (끊겨도 자동 복구)
+(function camLoop() {
+  const img = new Image(), t0 = performance.now();
+  const next = () => setTimeout(camLoop, Math.max(0, 160 - (performance.now() - t0)));
+  img.onload = () => { $('#camImg').src = img.src; next(); };
+  img.onerror = () => setTimeout(camLoop, 1000);
+  img.src = '/snapshot.jpg?t=' + Date.now();
+})();
 
 function addTap() { if (recActive) post('/api/radar/rec/mark', {kind: 'tap', t: now()}); taps.push(now()); taps = taps.filter(t => t > now() - 60); updTap(); }
 function updTap() {
@@ -480,10 +489,19 @@ function updTap() {
 $('#tapBtn').onclick = addTap;
 $('#tapClear').onclick = () => { taps = []; updTap(); };
 addEventListener('keydown', e => { if (e.code === 'Space' && !e.repeat && !['INPUT', 'SELECT'].includes(document.activeElement.tagName)) { e.preventDefault(); addTap(); } });
-$('#syncBtn').onclick = async () => {
-  await fetch('/api/radar/sync', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({sec: 20})});
-  st = await (await fetch('/api/radar/state', {cache: 'no-store'})).json(); renderSlow();
-};
+async function startSync() {
+  const b = $('#syncBtn');
+  if (st && st.sync && st.sync.running) return;
+  b.disabled = true; $('#lSync').textContent = '측정 시작 중…'; $('#lSync').style.color = '';
+  $('#lSyncD').textContent = '지금부터 20초간 정면 1~2m에서 좌우로 걸었다 멈췄다 반복';
+  try {
+    const r = await fetch('/api/radar/sync', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({sec: 20})});
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    st = await (await fetch('/api/radar/state', {cache: 'no-store'})).json(); renderSlow();
+  } catch (e) { b.disabled = false; $('#lSync').textContent = '시작 실패: ' + e.message; $('#lSync').style.color = 'var(--bad)'; }
+  b.scrollIntoView({behavior: 'smooth', block: 'center'});
+}
+$('#syncBtn').onclick = startSync;
 
 function connect() {
   const es = new EventSource('/api/radar/stream');
