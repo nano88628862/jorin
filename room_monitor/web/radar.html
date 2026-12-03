@@ -107,16 +107,28 @@ td b{font-variant-numeric:tabular-nums}
 </div>
 
 <div>
+  <div class="card" id="planCard">
+    <h2>오늘 테스트 순서 (카메라+레이더 동시) <span class="r" id="planSum"></span></h2>
+    <div id="plan"></div>
+    <div class="note muted" style="font-size:12.5px">항목을 누르면 아래 녹화 카드에 시나리오가 선택됩니다. 끝까지 녹화된 것만 자동 체크(중간 중지는 제외).
+      모든 녹화는 카메라(YOLO)와 레이더가 같은 폴더에 함께 저장됩니다.</div>
+  </div>
+
   <div class="card" id="recCard">
-    <h2>바이탈 테스트 기록 <span class="r" id="recTime"></span></h2>
+    <h2>시나리오 녹화 (카메라 + 레이더 함께 저장) <span class="r" id="recTime"></span></h2>
     <div class="row" style="margin-top:0">
-      <select id="scSel" class="btn" style="flex:1;min-width:220px"></select>
+      <select id="scSel" class="btn" style="flex:1;min-width:240px"></select>
       <input id="subj" class="btn" placeholder="피험자 ID" style="width:110px">
     </div>
     <div class="note" id="scDesc"></div>
+    <div id="cueBox" style="display:none;margin-top:10px;padding:12px;border-radius:12px;background:var(--card2);border:2px solid var(--bad)">
+      <div class="muted" style="font-size:12.5px" id="cueStep"></div>
+      <div style="font-size:22px;font-weight:800;margin-top:2px" id="cueNow"></div>
+      <div class="muted" style="font-size:13px;margin-top:4px" id="cueNext"></div>
+    </div>
     <div class="row">
-      <button class="btn acc" id="recStart">기록 시작</button>
-      <button class="btn" id="recStop" disabled>기록 종료</button>
+      <button class="btn acc" id="recStart">녹화 시작</button>
+      <button class="btn" id="recStop" disabled>중지</button>
       <button class="btn" id="mHoldS" disabled>숨참기 시작</button>
       <button class="btn" id="mHoldE" disabled>숨참기 끝</button>
       <button class="btn" id="mEvt" disabled>이벤트 표시</button>
@@ -124,9 +136,10 @@ td b{font-variant-numeric:tabular-nums}
     <div class="row">
       <input id="pulse" class="btn" type="number" placeholder="맥박 (30초×2)" style="width:150px">
       <button class="btn" id="mPulse" disabled>맥박 입력</button>
-      <span class="muted" style="font-size:12.5px">손목 맥박을 30초 세어 ×2 한 값 (또는 스마트워치 값)</span>
+      <span class="muted" style="font-size:12.5px">손목 맥박 30초 × 2 (또는 스마트워치)</span>
     </div>
     <div class="note" id="recRes"></div>
+    <div class="note muted" style="font-size:12.5px">저장: <code>live_runs/&lt;시각&gt;_&lt;시나리오&gt;/</code> = raw.mp4 · keypoints.jsonl · states.csv · summary.json (카메라·낙상 판단) + <b>radar.jsonl · radar_summary.json</b> (레이더). /live 시나리오 탭(S1~S14)과 촬영 화면(/) 데이터 수집도 레이더가 같은 폴더에 자동 저장됩니다.</div>
   </div>
 
   <div class="card">
@@ -328,7 +341,6 @@ function renderSlow() {
            $('#lSyncD').textContent = S.msg + (S.corr != null ? ` · 상관 ${S.corr} · 겹친 구간 ${S.overlap_s}s` : ''); }
     $('#syncBtn').disabled = !!S.running;
   }
-  renderRec(st.rec);
   $('#cStat').textContent = st.status; $('#cDet').textContent = st.detail || '';
   $('#cCfg').textContent = st.cfg ? (st.cfg_sent ? st.cfg.file + ' (이 서버가 전송)' : '확인 불가 — 서버 시작 전부터 동작 중이던 보드. 새 cfg 를 쓰려면 레이더 전원 재투입') : '-';
   $('#cCnt').textContent = `${st.frames} · 재연결 ${st.reopens}`;
@@ -336,49 +348,125 @@ function renderSlow() {
     const b = st.cfg.box; if (b) $('#boxInfo').textContent = `추적 영역 x ${b[0]}~${b[1]} m, y ${b[2]}~${b[3]} m`; }
 }
 
-const SC = [
-  ['V0', '빈 공간', 60, '추적 영역(정면 0.5~2m)에 아무도 없게 합니다. 사람 없음일 때 바이탈 값이 어떻게 나오는지(무시해야 할 값) 확인.'],
-  ['V1', '정면 1m 앉아 평상 호흡', 90, '레이더 정면 1m 의자에 앉아 편하게 숨쉽니다. 들숨마다 Space. 끝나기 전 맥박을 30초 세어 입력.'],
-  ['V2', '정면 1.5m 앉아 평상 호흡', 90, 'V1 과 같고 거리만 1.5m. 거리에 따른 차이 확인.'],
-  ['V3', '느린 호흡 6회/분', 90, '들숨 4초·날숨 6초 (10초 주기)로 쉽니다. 들숨마다 Space. 정답 6회/분.'],
-  ['V4', '빠른 호흡 20회/분', 90, '3초 주기로 쉽니다. 들숨마다 Space. 정답 20회/분. 숫자가 바뀌는 데 걸리는 시간도 확인.'],
-  ['V5', '숨 참기', 100, '30초 평상 호흡 → [숨참기 시작] 누르고 15~20초 참기 → [숨참기 끝] → 30초 평상. 호흡 파형·변화량이 언제 떨어지는지.'],
-  ['V6', '바닥에 누워 호흡', 90, '레이더 정면 1.5~2m 바닥(매트)에 천장 보고 눕습니다. 쓰러진 사람의 호흡을 잡을 수 있는지 확인. 들숨마다 Space.'],
-  ['V7', '움직임·말하기', 60, '앉은 채 말하거나 상체를 움직입니다. 움직임이 호흡·심박 값을 얼마나 흔드는지 확인.'],
-  ['V8', '2명 (한 명은 지나가기)', 90, '한 명은 1m에 앉아 호흡, 다른 한 명은 뒤·옆을 지나갑니다. 바이탈이 어느 사람을 따라가는지(사람 번호) 확인.'],
-  ['V9', '낙상 후 누움 연계', 120, '서 있다가 매트로 넘어져(낙상 모사) 60초 이상 누워 숨쉽니다. 넘어지는 순간 [이벤트 표시]. 카메라 낙상·누움 판단과 레이더 호흡을 같이 기록.'],
-];
-let recActive = false;
-SC.forEach(([id, name, sec]) => { const o = document.createElement('option'); o.value = id; o.textContent = `${id} ${name} (${sec}초)`; $('#scSel').appendChild(o); });
-const scOf = id => SC.find(r => r[0] === id);
-function scDesc() { const r = scOf($('#scSel').value); $('#scDesc').textContent = r[3]; }
-$('#scSel').onchange = scDesc; scDesc();
+let SC = [], recActive = false, wasActive = false;
+const scOf = id => SC.find(r => r.id === id);
 async function post(url, body) { return (await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body || {})})).json(); }
+async function loadCatalog() {
+  try {
+    const c = await (await fetch('/api/rec/catalog', {cache: 'no-store'})).json();
+    SC = c.scenarios.filter(r => r.id.startsWith('V')).concat(c.scenarios.filter(r => !r.id.startsWith('V')));
+    $('#scSel').innerHTML = SC.map(r => `<option value="${r.id}">${r.id} ${r.name} (${r.duration_s}초)</option>`).join('');
+    scDesc();
+  } catch (e) {}
+}
+function scDesc() {
+  const r = scOf($('#scSel').value); if (!r) return;
+  $('#scDesc').innerHTML = `<b>준비:</b> ${r.place}<br>` + r.steps.map(s => `${s.t0}~${s.t1}초 ${s.cue}`).join('<br>');
+}
+$('#scSel').onchange = scDesc;
 const mark = (label, value) => recActive && post('/api/radar/rec/mark', {kind: 'mark', t: now(), label, value});
-$('#recStart').onclick = async () => { taps = []; await post('/api/radar/rec/start', {scenario: $('#scSel').value, subject: $('#subj').value}); $('#recRes').textContent = ''; };
-$('#recStop').onclick = async () => { const r = await post('/api/radar/rec/stop'); showRes(r.summary, true); };
+$('#recStart').onclick = async () => {
+  taps = [];
+  const r = await post('/api/rec/start', {id: $('#scSel').value, subject: $('#subj').value});
+  $('#recRes').textContent = r.ok ? '' : ('시작 실패: ' + (r.msg || ''));
+};
+$('#recStop').onclick = () => post('/api/rec/stop');
 $('#mHoldS').onclick = () => mark('숨참기 시작');
 $('#mHoldE').onclick = () => mark('숨참기 끝');
 $('#mEvt').onclick = () => mark('이벤트');
 $('#mPulse').onclick = () => { const v = parseFloat($('#pulse').value); if (v > 0) { mark('맥박', v); $('#pulse').value = ''; } };
-function showRes(r, done) {
+function showRes(r, done, cam) {
   if (!r) return;
   const pulse = (r.marks || []).filter(m => m.label === '맥박').map(m => m.value);
-  $('#recRes').innerHTML = `${done ? '<b>저장됨</b> ' + r.file + '<br>' : ''}레이더 호흡 중앙값 <b>${r.br_med ?? '-'}</b> (30초 이후 <b>${r.br_med_after30s ?? '-'}</b>) · 내가 센 호흡 <b>${r.tap_br ?? '-'}</b> (탭 ${r.n_taps})<br>` +
-    `레이더 심박 중앙값 <b>${r.hr_med ?? '-'}</b> (30초 이후 <b>${r.hr_med_after30s ?? '-'}</b>) · 맥박 입력 <b>${pulse.length ? pulse.join(', ') : '-'}</b> · 바이탈 갱신 ${r.n_vitals}회` +
-    ((r.marks || []).length ? '<br>표시: ' + r.marks.map(m => `${m.t}s ${m.label}${m.value != null ? ' ' + m.value : ''}`).join(' · ') : '');
+  let h = done ? `<b>저장됨</b> ${r.file}<br>` : '';
+  h += `레이더 호흡 중앙값 <b>${r.br_med ?? '-'}</b> (30초 이후 <b>${r.br_med_after30s ?? '-'}</b>) · 내가 센 호흡 <b>${r.tap_br ?? '-'}</b> (탭 ${r.n_taps})<br>` +
+       `레이더 심박 중앙값 <b>${r.hr_med ?? '-'}</b> (30초 이후 <b>${r.hr_med_after30s ?? '-'}</b>) · 맥박 입력 <b>${pulse.length ? pulse.join(', ') : '-'}</b> · 바이탈 갱신 ${r.n_vitals}회` +
+       ((r.marks || []).length ? '<br>표시: ' + r.marks.map(m => `${m.t}s ${m.label}${m.value != null ? ' ' + m.value : ''}`).join(' · ') : '');
+  if (cam && cam.checks) h += '<br>카메라 판단 확인: ' + cam.checks.map(c => `${c.ok ? "✅" : "❌"} ${c.expect}`).join(' · ');
+  $('#recRes').innerHTML = h;
 }
-function renderRec(R) {
-  recActive = !!(R && R.active);
+async function pollRec() {
+  let R;
+  try { R = await (await fetch('/api/rec/state', {cache: 'no-store'})).json(); } catch (e) { return; }
+  recActive = !!R.active;
   for (const id of ['#recStop', '#mHoldS', '#mHoldE', '#mEvt', '#mPulse']) $(id).disabled = !recActive;
   $('#recStart').disabled = recActive; $('#scSel').disabled = recActive;
   $('#recCard').style.borderColor = recActive ? 'var(--bad)' : '';
+  $('#cueBox').style.display = recActive ? '' : 'none';
   if (recActive) {
-    const target = (scOf(R.scenario) || [0, 0, 90])[2];
-    $('#recTime').innerHTML = `<b style="color:${R.dur_s >= target ? 'var(--ok)' : 'var(--bad)'}">● ${R.scenario} ${Math.floor(R.dur_s)} / ${target}초${R.dur_s >= target ? ' — 종료해도 됨' : ''}</b>`;
-    showRes(R, false);
-  } else $('#recTime').textContent = '';
+    $('#recTime').innerHTML = `<b style="color:var(--bad)">● ${R.id} ${R.phase === 'countdown' ? '시작 ' + Math.ceil(R.countdown) + '초 전' : Math.floor(R.t) + ' / ' + R.total + '초'}${R.paused ? ' (일시정지)' : ''}</b>`;
+    $('#cueStep').textContent = R.phase === 'countdown' ? '곧 시작' : `단계 ${R.step ?? '-'}/${R.steps} · 이 단계 ${R.step_left ?? '-'}초 남음`;
+    $('#cueNow').textContent = R.cue || '';
+    $('#cueNext').textContent = R.next ? '다음: ' + R.next : '';
+    if (st && st.rec && st.rec.active) showRes(st.rec, false);
+  } else {
+    $('#recTime').textContent = '';
+    if (wasActive) setTimeout(async () => {   // 종료 직후 결과 표시
+      const s2 = await (await fetch('/api/radar/state', {cache: 'no-store'})).json();
+      showRes(s2.rec_last, true, R.last);
+    }, 800);
+  }
+  wasActive = recActive;
 }
+setInterval(pollRec, 700);
+loadCatalog();
+
+const PLAN_FROM = '2026-12-03 14:15:00';
+const PLAN = [
+  {b: '0. 센서 점검 (5분)', tip: '카메라와 레이더가 같은 곳(정면 0.5~2m)을 보고 있는지 먼저 확인'},
+  {id: 'SYNC', n: 2, t: '카메라↔레이더 시간차 측정', note: '녹화 아님 · 아래 "데이터 지연" 카드의 버튼 → 20초간 정면 1~2m에서 좌우로 걷기'},
+  {id: 'V0', n: 1, note: '모두 화면·레이더 밖으로'},
+  {b: '1. 의자 블록 — 레이더 정면 1m 의자, 의자 옆에 매트 (약 25분)'},
+  {id: 'V1', n: 2, note: '들숨마다 Space · 끝나기 전 맥박 입력'},
+  {id: 'V5', n: 2, note: '안내 창 따라 20초 숨 참기'},
+  {id: 'V3', n: 1, note: '10초 주기 (4초 들숨·6초 날숨)'},
+  {id: 'V4', n: 1, note: '3초 주기'},
+  {id: 'V7', n: 1},
+  {id: 'S1', n: 1, note: 'YOLO 오경고 확인 · 바닥에 펜'},
+  {id: 'S14', n: 1, note: '의자 → 바닥'},
+  {id: 'S7b', n: 1, note: '의자 앞 매트'},
+  {id: 'S9', n: 1, note: '벽·의자'},
+  {b: '2. 매트 블록 — 레이더 정면 1.5m 매트, 카메라에 매트 전체 (약 30분)', tip: '/live 설정 탭에서 바닥 영역이 매트를 포함하는지 확인'},
+  {id: 'V6', n: 2, note: '천장 보고 누워 호흡 · Space'},
+  {id: 'V9', n: 2, note: '쓰러진 뒤 누워 호흡 (핵심)'},
+  {id: 'V10', n: 2, note: '쓰러진 뒤 숨 참기 (핵심)'},
+  {id: 'S2', n: 1}, {id: 'S3', n: 1}, {id: 'S4', n: 1, note: '일부러 눕기 오경고'}, {id: 'S10', n: 1}, {id: 'S11', n: 1}, {id: 'S6', n: 1},
+  {b: '3. 시간 남으면'},
+  {id: 'V2', n: 1, note: '의자 1.5m'}, {id: 'V8', n: 1, note: '2명'}, {id: 'S12', n: 1}, {id: 'S13', n: 1, note: '벽'}, {id: 'S5b', n: 1, note: '벽'},
+];
+let runCount = {}, syncDone = 0, lastSyncAt = null;
+async function loadRuns() {
+  try {
+    const r = await (await fetch('/api/rec/runs?n=200', {cache: 'no-store'})).json();
+    runCount = {};
+    for (const x of r.runs) if (x.started >= PLAN_FROM && !x.stopped_early) runCount[x.scenario] = (runCount[x.scenario] || 0) + 1;
+  } catch (e) {}
+  renderPlan();
+}
+function renderPlan() {
+  let nextFound = false, tot = 0, done = 0, h = '';
+  for (const it of PLAN) {
+    if (it.b) { h += `<div style="margin:12px 0 4px;font-weight:700;font-size:14px">${it.b}</div>` + (it.tip ? `<div class="muted" style="font-size:12px;margin-bottom:4px">${it.tip}</div>` : ''); continue; }
+    const c = it.id === 'SYNC' ? syncDone : (runCount[it.id] || 0), ok = c >= it.n;
+    tot += it.n; done += Math.min(c, it.n);
+    const isNext = !ok && !nextFound; if (isNext) nextFound = true;
+    const sc = scOf(it.id), name = it.t || (sc ? sc.name : it.id), dur = sc ? ` · ${sc.duration_s}초` : '';
+    h += `<div class="planit" data-id="${it.id}" style="display:flex;gap:8px;align-items:baseline;padding:6px 8px;border-radius:8px;cursor:pointer;` +
+         `${isNext ? 'background:#1d2a3d;border:1px solid var(--acc)' : 'border:1px solid transparent'}${ok ? ';opacity:.55' : ''}">` +
+         `<span style="width:20px">${ok ? '✅' : isNext ? '▶' : '☐'}</span><b style="min-width:38px">${it.id === 'SYNC' ? '⏱' : it.id}</b>` +
+         `<span style="flex:1">${name}${dur}${it.note ? `<span class="muted" style="font-size:12px"> — ${it.note}</span>` : ''}</span>` +
+         `<b style="font-variant-numeric:tabular-nums">${Math.min(c, 99)}/${it.n}</b></div>`;
+  }
+  $('#plan').innerHTML = h; $('#planSum').textContent = `${done}/${tot} 완료`;
+  document.querySelectorAll('.planit').forEach(el => el.onclick = () => {
+    const id = el.dataset.id;
+    if (id === 'SYNC') { $('#syncBtn').scrollIntoView({behavior: 'smooth', block: 'center'}); return; }
+    if (!recActive && scOf(id)) { $('#scSel').value = id; scDesc(); $('#recCard').scrollIntoView({behavior: 'smooth', block: 'start'}); }
+  });
+}
+setInterval(() => { if (st && st.sync && !st.sync.running && st.sync.ok && st.sync.at !== lastSyncAt) { lastSyncAt = st.sync.at; syncDone++; renderPlan(); } }, 1000);
+setInterval(loadRuns, 5000);
+setTimeout(loadRuns, 600);
 
 function addTap() { if (recActive) post('/api/radar/rec/mark', {kind: 'tap', t: now()}); taps.push(now()); taps = taps.filter(t => t > now() - 60); updTap(); }
 function updTap() {

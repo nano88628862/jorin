@@ -93,6 +93,7 @@ th{color:var(--muted);font-weight:600}
     <span class="pill">알고리즘 <b id="ver">-</b></span>
     <span class="pill">사람 <b id="persons">-</b></span>
     <span class="pill">촬영 <b id="rec">-</b></span>
+    <a class="pill" href="/radar" id="radpill" style="text-decoration:none">레이더 <b id="radar">-</b></a>
     <span class="pill" id="evpill">관제 미확인 <b id="evopen">0</b></span>
     <span class="spacer"></span>
     <label style="margin:0;display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" id="beep" style="width:auto"> 경고음</label>
@@ -345,6 +346,8 @@ async function tick(){
   $('#camnote').textContent = s.cam_ok ? '' : '카메라 신호 없음 — 서버가 3초마다 재연결을 시도합니다. USB 연결을 확인하세요.';
   $('#fps').textContent = s.fps; $('#inf').textContent = s.infer_ms; $('#ver').textContent = s.fall_version||'-';
   $('#model').textContent = (s.model.path||'').split('/').pop() + (s.model.engine?' (TensorRT)':' (PyTorch)');
+  { const R = s.radar || {}; $('#radar').textContent = R.connected ? (R.br != null ? `호흡 ${Math.round(R.br)} · 심박 ${Math.round(R.hr)}` : '수신 중') : (R.status || '-');
+    $('#radar').style.color = R.connected ? '' : 'var(--bad)'; }
   $('#persons').textContent = s.pred.persons; const rec = s.session && s.session.active; $('#rec').textContent = rec ? '촬영 중' : '꺼짐';
   const E = s.events||{}; $('#evopen').textContent = `${E.unconfirmed||0} / 열린 사건 ${E.open||0}`; $('#evpill').classList.toggle('alert', (E.unconfirmed||0)>0);
   // 기존

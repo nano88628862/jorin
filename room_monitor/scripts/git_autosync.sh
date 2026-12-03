@@ -8,6 +8,7 @@
 #     room_monitor·my_project 안의 *.jpg *.png
 #   - 낙상 사건 기록·스냅샷: ~/room_monitor/events/ (2026-12-02 추가)
 #   - 촬영 데이터 전체: ~/room_monitor/recordings/ (관절 좌표·피험자 정보 등 개인·생체 데이터, 2026-12-02부터 제외)
+#   - 레이더 바이탈 기록 radar.jsonl · radar_summary.json (호흡·심박 = 건강 데이터, 2026-12-03 추가)
 #   - 95MB 넘는 파일(GitHub 100MB 제한), *.bak.*, *.pid, __pycache__
 # 수동 실행: ~/room_monitor/scripts/git_autosync.sh   로그: ~/room_monitor/logs/git_autosync.log
 set -u
@@ -33,6 +34,7 @@ find "$HOME" -mindepth 1 \
      -o -name .venv -o -name __pycache__ -o -name .git -o -name node_modules \) -prune -o \
   -type f -newermt "$SINCE" -size -95M \
   ! -name '*.deb' ! -name '*.tar.gz' ! -name '*.vsix' ! -name '*.snap' ! -name '*.assert' \
+  ! -name 'radar.jsonl' ! -name 'radar_summary.json' \
   ! -name '.*' ! -name 'wget-log*' ! -name '*.pyc' ! -name '*.pid' ! -name '*.bak.*' ! -name 'git_autosync.log' \
   ! -iname '*.mp4' ! -iname '*.avi' ! -iname '*.mkv' ! -iname '*.mov' \
   ! \( \( -path "$HOME/room_monitor/*" -o -path "$HOME/my_project/*" \) \

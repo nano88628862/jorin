@@ -247,7 +247,7 @@ class Recorder:
 
 def list_runs(n=40):
     rows = []
-    for d in sorted(glob.glob(os.path.join(RUNS, "2026*_S*")), reverse=True)[:n]:
+    for d in sorted(glob.glob(os.path.join(RUNS, "2026*_S*")) + glob.glob(os.path.join(RUNS, "2026*_V*")), key=os.path.basename, reverse=True)[:n]:   # V: 바이탈 시험(2026-12-03)
         p = os.path.join(d, "summary.json")
         if not os.path.exists(p):
             continue

@@ -81,7 +81,7 @@ class Radar:
         self.cam = collections.deque(maxlen=60 * 40)      # (t, hip_x px) 카메라
         self.rtrk = collections.deque(maxlen=60 * 15)     # (t, x m) 레이더 트랙
         self.sync = None
-        self.rec, self.extra_fn, self._last_extra = None, None, 0.0   # 테스트 기록, 카메라 판단 상태 제공 함수
+        self.rec, self.rec_last, self.extra_fn, self._last_extra = None, None, None, 0.0   # 테스트 기록, 카메라 판단 상태 제공 함수
         self._stop = False
         threading.Thread(target=self._run, daemon=True, name="radar").start()
 
@@ -389,15 +389,21 @@ class Radar:
             except Exception:
                 pass
 
-    def rec_start(self, scenario, subject="", note=""):
+    def rec_start(self, scenario, subject="", note="", dir=None, t0=None):
+        """dir 을 주면 그 녹화 폴더의 radar.jsonl 에 저장 (시나리오 녹화·데이터 수집과 함께). t0 = 시나리오 0초 시각."""
         self.rec_stop()
-        os.makedirs(TEST_DIR, exist_ok=True)
-        safe = "".join(ch if ch.isalnum() or ch in "-_" else "_" for ch in f"{scenario}_{subject}".strip("_"))[:60]
-        path = os.path.join(TEST_DIR, time.strftime("%Y%m%d_%H%M%S_") + safe + ".jsonl")
-        self.rec = {"f": open(path, "w"), "path": path, "t0": time.time(), "scenario": scenario, "subject": subject,
-                    "n_vs": 0, "taps": [], "marks": []}
-        self._w({"type": "meta", "t": round(self.rec["t0"], 3), "scenario": scenario, "subject": subject, "note": note,
-                 "cfg": self.cfg, "cfg_sent": self.cfg_sent, "status": self.status})
+        if dir:
+            path = os.path.join(dir, "radar.jsonl")
+        else:
+            os.makedirs(TEST_DIR, exist_ok=True)
+            safe = "".join(ch if ch.isalnum() or ch in "-_" else "_" for ch in f"{scenario}_{subject}".strip("_"))[:60]
+            path = os.path.join(TEST_DIR, time.strftime("%Y%m%d_%H%M%S_") + safe + ".jsonl")
+        now = time.time()
+        self.rec = {"f": open(path, "a"), "path": path, "dir": dir, "t0": t0 or now, "opened": now, "scenario": scenario,
+                    "subject": subject, "n_vs": 0, "taps": [], "marks": []}
+        self._w({"type": "meta", "t": round(now, 3), "t0": round(self.rec["t0"], 3), "scenario": scenario, "subject": subject,
+                 "note": note, "cfg": self.cfg, "cfg_sent": self.cfg_sent, "status": self.status, "connected": self.connected,
+                 "fields": "t = time.time() (카메라 cap_ts 와 같은 시계). vitals: br 호흡/분, hr 심박/분, breath_dev, *_wave 15샘플(dt 간격, 마지막이 t)"})
         return self.rec_state()
 
     def rec_mark(self, kind, t=None, value=None, label=""):
@@ -417,6 +423,12 @@ class Radar:
         self._w(dict(res, type="summary", t=round(time.time(), 3)))
         self.rec = None
         r["f"].close()
+        if r["dir"]:
+            try:
+                json.dump(res, open(os.path.join(r["dir"], "radar_summary.json"), "w"), ensure_ascii=False, indent=1)
+            except OSError:
+                pass
+        self.rec_last = res
         return res
 
     def rec_summary(self):
@@ -429,7 +441,8 @@ class Radar:
         tp = [m["t"] for m in r["taps"]]
         iv = sorted(tp[i] - tp[i - 1] for i in range(1, len(tp)) if 1 < tp[i] - tp[i - 1] < 20)
         return {"scenario": r["scenario"], "subject": r["subject"], "file": os.path.relpath(r["path"], HERE),
-                "dur_s": round(time.time() - t0, 1), "n_vitals": r["n_vs"], "n_taps": len(tp),
+                "dur_s": round(time.time() - t0, 1), "n_vitals": r["n_vs"], "n_taps": len(tp), "radar_connected": self.connected,
+                "dropped_total": self.dropped,
                 "br_med": med([x[1] for x in tr]), "hr_med": med([x[2] for x in tr]),
                 "br_med_after30s": med([x[1] for x in steady]), "hr_med_after30s": med([x[2] for x in steady]),
                 "tap_br": round(60 / iv[len(iv) // 2], 1) if iv else None,
@@ -479,7 +492,7 @@ class Radar:
             wave = [[round(t, 3), round(b, 4), round(h, 4)] for t, b, h in self.wave]
             trend = [[round(t, 2), round(br, 2), round(hr, 2), round(d, 4)] for t, br, hr, d in self.trend]
         return dict(self.frame_msg(), wave=wave, trend=trend, latency=self.latency(), vital_timing=self.vital_timing(),
-                    cfg=self.cfg, cfg_sent=self.cfg_sent, rec=self.rec_state(), frames=self.frames, reopens=self.reopens, sync=self.sync_state())
+                    cfg=self.cfg, cfg_sent=self.cfg_sent, rec=self.rec_state(), rec_last=self.rec_last, frames=self.frames, reopens=self.reopens, sync=self.sync_state())
 
 
 if __name__ == "__main__":   # 단독 시험: .venv/bin/python radar.py (서버가 꺼져 있을 때만 — 포트는 한 프로세스만)

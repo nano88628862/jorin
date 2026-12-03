@@ -734,6 +734,8 @@ class H(BaseHTTPRequestHandler):
             self._json(ev.action(p.split("/")[3], str(body.get("action", "")), body.get("by", "관리자"), body.get("note", "")))
         elif p in ("/api/radar/rec/start", "/api/radar/rec/stop", "/api/radar/rec/mark") and not rad:
             self._json({"ok": False, "msg": "radar off"}, 404)
+        elif p == "/api/radar/rec/start" and rad.rec and rad.rec.get("dir"):
+            self._json({"ok": False, "msg": "시나리오 녹화·데이터 수집 중 — 레이더는 이미 그 폴더에 저장 중"})
         elif p == "/api/radar/rec/start":
             self._json(rad.rec_start(str(body.get("scenario", "V"))[:20], str(body.get("subject", ""))[:30],
                                      str(body.get("note", ""))[:300]))
@@ -784,6 +786,32 @@ if rad:   # 레이더 테스트 기록에 카메라 판단 상태를 같이 남�
     rad.extra_fn = lambda: {"persons": det.state.get("persons"), "posture": det.state.get("label"),
                             "fall": det.fall_out.get("state"), "lie_s": det.fall_out.get("lie_s"),
                             "cam_ok": time.time() - g.last_ok < 2}
+
+
+def _radar_follow():
+    """시나리오 녹화(live_runs/) 또는 데이터 수집(recordings/collect_*) 이 켜지면 레이더도 같은 폴더 radar.jsonl 에 저장."""
+    while True:
+        time.sleep(0.3)
+        try:
+            c = srec.cur
+            if c:
+                want = (c["dir"], c["id"], c.get("subject", ""), c.get("t_start"))
+            elif sess.active and getattr(sess, "dir", None):
+                want = (sess.dir, "collect", getattr(sess, "subject", ""), None)
+            else:
+                want = None
+            have = rad.rec["dir"] if rad.rec else None
+            if (want[0] if want else None) != have:
+                if rad.rec and rad.rec.get("dir"):
+                    rad.rec_stop()
+                if want:
+                    rad.rec_start(want[1], want[2], dir=want[0], t0=want[3])
+        except Exception as e:
+            print("radar follow 오류:", e, flush=True)
+
+
+if rad:
+    threading.Thread(target=_radar_follow, daemon=True, name="radar-follow").start()
 print(f"detect+collect mode: {model_path} on http://{a.host}:{a.port}/", flush=True)
 try:
     srv.serve_forever()
