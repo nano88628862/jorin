@@ -103,7 +103,7 @@ def load_frames(s, use_cache=True):
                 boxes.append([math.nan] * 4)
     fr = {k: np.array(v) for k, v in cols.items() if k not in STR_FIELDS}
     for k in STR_FIELDS:
-        fr[k] = np.array(cols[k], dtype="U24")
+        fr[k] = np.array(cols[k], dtype="U40")
     fr["kpts"] = np.array(kpts, dtype=np.float32).reshape(-1, 17, 3)
     fr["box"] = np.array(boxes, dtype=np.float32).reshape(-1, 4)
     fr["bad_lines"] = np.array(bad_lines)

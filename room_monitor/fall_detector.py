@@ -30,12 +30,16 @@ try:
 except Exception:   # RF 모듈이 없어도 v2 상태 머신은 동작
     fall_rf = None
 
-VERSION = "v2.0"
+VERSION = "v2.2"  # v2.2: 연속 하강 조건(정상 눕기 오경고 감소) + 위치 미확인 누움 측정 / v2.1: 복귀 판정 개선
+_OLD_VERSION = "v2.1"  # v2.1: 정상 복귀 판정에서 골반 높이 기준 서기 인정 (낙상 판단 조건은 v2.0 과 같음)
 DEFAULTS = dict(
     kp_thr=0.5,
     # 경로 A (analysis/optimize_v2.py 4,212조합 탐색 → dev 최고·4겹 중 3겹 동일 선택. 히스테리시스·디바운스는 오경고 증가로 0)
     v_fall=0.8, low_drop=1.0, low_hyst=0.0, alt_hip=0.4, alt_head=1.2, alt_box=0.45,
     dwell=3.0, window=3.0,
+    # v2.2 연속 하강 조건: 급하강이 바닥 높이 시작 cont_gap 초 이내였거나, 바닥 높이 진입 순간(-1~+0.5초) 하강 속도 ≥ cont_v
+    # → 앉았다 멈춘 뒤 천천히 눕는 경우는 FALL 대신 장시간 누움(경로 B)로 확인. cont_gap ≤ 0 이면 조건 끔(v2.1 과 같음)
+    cont_gap=1.5, cont_v=0.5,
     # 경로 B (초기 제안값, GUI 에서 수정 가능)
     lie_watch=3.0, lie_long=10.0, lie_escalate=30.0, lie_torso=60.0, lie_box=0.45, lie_drop=0.6,
     alert_unknown_location=True,
@@ -109,6 +113,7 @@ class FallDetector:
     def reset(self):
         self.state, self.since, self.reason = "INIT", None, "시작 중"
         self.hist = deque()
+        self.vhist = deque()          # (t, hip_v) 최근 6초 — 연속 하강 조건용
         self.up = deque()
         self.ref = None               # dict(hip, head, S, box, t)
         self.in_low = False
@@ -238,12 +243,23 @@ class FallDetector:
             self.low_start, self.low_s = None, 0.0
         elif counted:
             self.low_s += dt
+        self.vhist.append((t, hip_v))
+        while self.vhist and t - self.vhist[0][0] > 6.0:
+            self.vhist.popleft()
         if hip_v is not None and hip_v >= p["v_fall"]:
             fresh = self.last_descent is None or t - self.last_descent > p["window"] + p["dwell"] + 2
             self.peak_v = hip_v if fresh else max(self.peak_v, hip_v)
             self.last_descent = t
         descent_ok = (self.in_low and self.last_descent is not None and self.low_start is not None
                       and self.last_descent >= self.low_start - p["window"])
+        # 연속 하강: 급하강과 바닥 높이 진입이 한 동작으로 이어졌는가 (과거·현재 프레임만 사용)
+        cont_ok, entry_v, gap = True, None, None
+        if descent_ok and p["cont_gap"] > 0:
+            ls = self.low_start
+            gap = ls - self.last_descent
+            vs = [v for (tt, v) in self.vhist if ls - 1.0 <= tt <= ls + 0.5 and v is not None]
+            entry_v = max(vs) if vs else None
+            cont_ok = gap <= p["cont_gap"] or (entry_v is not None and entry_v >= p["cont_v"])
         if hip_v is not None and hip_v >= p["change_v"]:
             self.change_until = t + 1.0
         # ---------------- 경로 B: 바닥 누움
@@ -253,9 +269,11 @@ class FallDetector:
         if self.roi and len(self.roi) >= 3:
             loc = "바닥 영역" if in_poly(hp[0], hp[1], self.roi) else "바닥 영역 밖"
             floor = loc == "바닥 영역"
+        elif ref is not None and hip_drop is not None and hip_drop >= p["lie_drop"]:
+            floor, loc = True, "기준 높이 대비 바닥"
         elif ref is not None and hip_drop is not None:
-            floor = hip_drop >= p["lie_drop"]
-            loc = "기준 높이 대비 바닥" if floor else "기준 높이 대비 높음"
+            # 카메라에서 멀리 누우면 바닥이어도 골반이 높게 보여 높이만으로는 바닥/침대를 구분할 수 없다 (v2.2)
+            loc, floor = "위치 미확인 (바닥 영역 지정 필요)", bool(p["alert_unknown_location"])
         else:
             loc, floor = "위치 미확인", bool(p["alert_unknown_location"])
         out["location"] = loc
@@ -269,7 +287,10 @@ class FallDetector:
             if t - self.lie_off_t > 1.0:   # 1초 넘게 누운 모양·바닥 조건이 깨지면 초기화
                 self.lie_s = 0.0
         # 정상 복귀 판정용 서기 유지
-        upright = posture_label == "STAND" and not self.in_low and (torso is None or torso < 30)
+        # 서기 판정: 자세 판단 STAND, 또는 (위에서 내려다보는 카메라에서 서 있어도 SIT 로 자주 오판되므로)
+        # 골반이 서 있을 때 높이 근처(하강량 < 0.3)이고 몸통이 곧으면 서 있는 것으로 본다 (정상 복귀 판정용, 2026-12-03)
+        upright = (not self.in_low and (torso is None or torso < 30)
+                   and (posture_label == "STAND" or (hip_drop is not None and hip_drop < 0.3 and posture_label in ("SIT", "STAND"))))
         self.upright_s = (self.upright_s + (dt if counted else 0.0)) if upright else 0.0
         out.update(low_s=round(self.low_s, 2), lie_s=round(self.lie_s, 2))
         crit = dict(
@@ -314,7 +335,12 @@ class FallDetector:
             self._set("RECOVERED", t, f"서기 자세 {self.upright_s:.1f}초 유지 → 정상 자세 복귀 (사건 기록은 유지, 처리 완료는 관제센터)")
             self.last_descent, self.lie_s = None, 0.0
             return self._finish(out)
-        if descent_ok and self.low_s >= p["dwell"] and rf_ok_filter:
+        crit["continuous"] = dict(ok=bool(cont_ok), val=None if gap is None else round(gap, 2), thr=p["cont_gap"],
+                                  txt=f"연속 하강: 급하강→바닥 높이 간격 ≤ {p['cont_gap']}초 또는 진입 속도 ≥ {p['cont_v']}"
+                                      + ("" if entry_v is None else f" (진입 속도 {entry_v:.2f})"))
+        out["transition"] = dict(gap=None if gap is None else round(gap, 2), entry_v=None if entry_v is None else round(entry_v, 2),
+                                 continuous=bool(cont_ok))
+        if descent_ok and self.low_s >= p["dwell"] and rf_ok_filter and cont_ok:
             self._open("FALL", t, f"급하강 {self.peak_v:.2f}몸통/초(≥{p['v_fall']}) 후 바닥 높이(골반 하강 {hip_drop:.2f}) {self.low_s:.1f}초 유지"
                        + (" · RF 동의" if self.win is not None and self.combine.get("mode") in ("filter", "both") else ""))
         elif rf_rescue:
@@ -327,6 +353,9 @@ class FallDetector:
             st = self.incident_state()
             why = self.incident["reason"] if st != "ESCALATED" else self.incident.get("stage_reason", "")
             self._set(st, t, why + (f" · 현재 바닥 누움 {self.lie_s:.1f}초" if self.lie_s else ""))
+        elif descent_ok and not cont_ok and self.low_s >= p["dwell"]:
+            self._set("LIE_WATCH" if self.lie_s >= p["lie_watch"] else "CHANGE", t,
+                      f"급하강 {gap:.1f}초 뒤 멈췄다가 천천히 바닥 높이로 전환 (진입 속도 {0 if entry_v is None else entry_v:.2f}) → 낙상 의심 아님, 바닥 누움 시간으로 확인")
         elif descent_ok:
             self._set("DESCENT", t, f"급하강 후 바닥 높이 {self.low_s:.1f}초 (낙상 의심 기준 {p['dwell']}초)")
         elif self.lie_s >= p["lie_watch"]:

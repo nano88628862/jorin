@@ -1,0 +1,14 @@
+{
+ "model": "models/fall_rf_20261203_1153.json",
+ "enabled": false,
+ "version": "rf-20261203_1153",
+ "combine": {
+  "mode": "rescue",
+  "theta": 0.6,
+  "dwell": 1.0,
+  "rv": 0.5
+ },
+ "updated": "2026-12-03 11:53:26",
+ "reason": "교차검증에서 v2 보다 나아지지 않음 → v2 만 사용",
+ "previous": null
+}

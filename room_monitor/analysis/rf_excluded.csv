@@ -16,3 +16,6 @@ collect_20261202_145801_P01,상태 redone,fall_forward att1
 collect_20261202_145801_P01,상태 redone,chair_to_floor att2
 collect_20261202_145801_P01,상태 redone,wall_slide att1
 collect_20261202_181834_P03,상태 redone,wall_slide att1
+collect_20261203_113726_P02,상태 stopped,pick_up att1
+collect_20261203_113907_P02,상태 skipped,fall_forward att1
+collect_20261203_114146_P02,상태 skipped,fall_forward att1
