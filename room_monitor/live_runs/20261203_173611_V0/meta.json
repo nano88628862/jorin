@@ -1,0 +1,11 @@
+{
+ "schema": 2,
+ "subject": "empty",
+ "note": "강의실 빈 공간 점검 (레이더 1m·아래15도)",
+ "scenario": "V0",
+ "started": "2026-12-03 17:36:11",
+ "plan": "scenario",
+ "split": "dev",
+ "view": "정면",
+ "kind": "live_recording"
+}
