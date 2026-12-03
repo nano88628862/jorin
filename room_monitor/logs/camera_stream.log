@@ -456,3 +456,11 @@ Traceback (most recent call last):
     self._sock.sendall(b)
 BrokenPipeError: [Errno 32] Broken pipe
 ----------------------------------------
+=== 2026-12-02 18:50:23 stop
+=== 2026-12-02 18:50:23 start
+모드: pose_stream.py
+Loading /home/jorin/room_monitor/models/yolo11s-pose.engine for TensorRT inference...
+[12/02/2026-18:50:26] [TRT] [I] Loaded engine size: 22 MiB
+[12/02/2026-18:50:26] [TRT] [I] [MemUsageChange] TensorRT-managed allocation in IExecutionContext creation: CPU +0, GPU +18, now: CPU 0, GPU 37 (MiB)
+모델 사용: models/yolo11s-pose.engine
+detect+collect mode: models/yolo11s-pose.engine on http://127.0.0.1:8080/
