@@ -1,0 +1,99 @@
+{
+ "schema": 2,
+ "scenario": "V6",
+ "name": "[바이탈] 바닥에 누워 호흡",
+ "kind": "live_recording",
+ "subject": "",
+ "note": "",
+ "started": "2026-12-03 15:20:00",
+ "finished": "2026-12-03 15:21:45",
+ "planned_s": 100,
+ "duration_s": 100.0,
+ "stopped_early": false,
+ "stop_reason": null,
+ "auto_pass": false,
+ "checks": [
+  {
+   "kind": "alarm",
+   "window": [
+    10,
+    92
+   ],
+   "expect": "바닥 누움 → 장시간 누움 확인 필요 (바닥 영역 지정 시)",
+   "ok": false,
+   "detail": "구간 안에 경고 없음"
+  }
+ ],
+ "state_sequence": [
+  [
+   0.0,
+   "ESCALATED"
+  ]
+ ],
+ "first_fall_s": null,
+ "max_lie_s": 164.13,
+ "max_persons": 1,
+ "events": [],
+ "algo_v2": "v2.2",
+ "params_v2": {
+  "kp_thr": 0.5,
+  "v_fall": 0.8,
+  "low_drop": 1.0,
+  "low_hyst": 0.0,
+  "alt_hip": 0.4,
+  "alt_head": 1.2,
+  "alt_box": 0.45,
+  "dwell": 3.0,
+  "window": 3.0,
+  "cont_gap": 1.5,
+  "cont_v": 0.5,
+  "lie_watch": 3.0,
+  "lie_long": 10.0,
+  "lie_escalate": 30.0,
+  "lie_torso": 60.0,
+  "lie_box": 0.45,
+  "lie_drop": 0.6,
+  "alert_unknown_location": true,
+  "recover": 2.0,
+  "unknown_after": 1.0,
+  "gap_max": 0.5,
+  "grace": 5.0,
+  "ref_max_age": 120.0,
+  "change_v": 0.5
+ },
+ "floor_roi": null,
+ "steps": [
+  [
+   0,
+   10,
+   "레이더 정면 1.5~2m 매트에 천장 보고 천천히 눕기"
+  ],
+  [
+   10,
+   90,
+   "누운 채 가만히 숨쉬기 (들숨마다 Space)"
+  ],
+  [
+   90,
+   100,
+   "천천히 일어나기"
+  ]
+ ],
+ "expect": [
+  [
+   "alarm",
+   10,
+   92,
+   "바닥 누움 → 장시간 누움 확인 필요 (바닥 영역 지정 시)"
+  ]
+ ],
+ "video": {
+  "file": "raw.mp4",
+  "frames": 3153,
+  "container_fps": 30.83,
+  "measured_fps": 30.009,
+  "real_seconds": 105.04
+ },
+ "keypoint_rows": 2976,
+ "note2": "자동 판정은 단계 시간표 구간과 실제 판단 상태 비교. 수행자가 안내와 다르게 움직였다면 raw.mp4 를 보고 판단"
+}
