@@ -1,0 +1,236 @@
+{
+ "schema": 2,
+ "scenario": "V14",
+ "name": "[바이탈] 낙상 후 평소 호흡 20초 → 호흡곤란 20초",
+ "kind": "live_recording",
+ "subject": "P01",
+ "note": "강의실, 평소 20초 → 호흡곤란 20초, 매트 1.5~1.8m",
+ "started": "2026-12-03 19:44:27",
+ "finished": "2026-12-03 19:45:48",
+ "planned_s": 76,
+ "duration_s": 75.9,
+ "stopped_early": false,
+ "stop_reason": null,
+ "auto_pass": true,
+ "checks": [
+  {
+   "kind": "no_fall",
+   "window": [
+    0,
+    10
+   ],
+   "expect": "처음 10초 경고 없음",
+   "ok": true,
+   "detail": "경고 없음"
+  },
+  {
+   "kind": "alarm",
+   "window": [
+    10,
+    50
+   ],
+   "expect": "쓰러짐 → '낙상 의심' 또는 바닥 누움 '장시간 누움 확인 필요'",
+   "ok": true,
+   "detail": "16.6초에 'FALL' 시작"
+  }
+ ],
+ "state_sequence": [
+  [
+   0.02,
+   "LIE_WATCH"
+  ],
+  [
+   2.83,
+   "LONG_LIE"
+  ],
+  [
+   10.07,
+   "RECOVERED"
+  ],
+  [
+   13.47,
+   "DESCENT"
+  ],
+  [
+   16.65,
+   "FALL"
+  ],
+  [
+   43.77,
+   "ESCALATED"
+  ],
+  [
+   73.94,
+   "RECOVERED"
+  ]
+ ],
+ "first_fall_s": 16.65,
+ "max_lie_s": 57.03,
+ "max_persons": 1,
+ "events": [
+  {
+   "id": "EVT-20261203-194449-6e05",
+   "kind": "FALL",
+   "stage": 2,
+   "recovered": true,
+   "admin": "new",
+   "delivery": {
+    "pull": {
+     "status": "waiting",
+     "received_at": null,
+     "received_ts": null,
+     "by": null
+    },
+    "push": {
+     "status": "disabled",
+     "attempts": 0,
+     "last_error": null,
+     "delivered_at": null,
+     "delivered_ts": null,
+     "next_try": 1796294689.237344
+    }
+   }
+  },
+  {
+   "id": "EVT-20261203-194435-8808",
+   "kind": "LONG_LIE",
+   "stage": 1,
+   "recovered": true,
+   "admin": "new",
+   "delivery": {
+    "pull": {
+     "status": "waiting",
+     "received_at": null,
+     "received_ts": null,
+     "by": null
+    },
+    "push": {
+     "status": "disabled",
+     "attempts": 0,
+     "last_error": null,
+     "delivered_at": null,
+     "delivered_ts": null,
+     "next_try": 1796294675.3919246
+    }
+   }
+  }
+ ],
+ "algo_v2": "v2.3",
+ "params_v2": {
+  "kp_thr": 0.5,
+  "v_fall": 0.8,
+  "low_drop": 1.0,
+  "low_hyst": 0.0,
+  "alt_hip": 0.4,
+  "alt_head": 1.2,
+  "alt_box": 0.45,
+  "dwell": 3.0,
+  "window": 3.0,
+  "cont_gap": 1.5,
+  "cont_v": 0.5,
+  "lie_watch": 3.0,
+  "lie_long": 10.0,
+  "lie_escalate": 30.0,
+  "lie_torso": 60.0,
+  "lie_box": 0.45,
+  "lie_drop": 0.6,
+  "alert_unknown_location": true,
+  "act_thr": 0.8,
+  "lie_floor_max": 600.0,
+  "recover": 2.0,
+  "unknown_after": 1.0,
+  "gap_max": 0.5,
+  "grace": 5.0,
+  "ref_max_age": 120.0,
+  "change_v": 0.5
+ },
+ "floor_roi": [
+  [
+   0,
+   479
+  ],
+  [
+   0,
+   345.0
+  ],
+  [
+   100.0,
+   290.0
+  ],
+  [
+   230.0,
+   282.0
+  ],
+  [
+   460.0,
+   282.0
+  ],
+  [
+   560.0,
+   285.0
+  ],
+  [
+   639,
+   295.0
+  ],
+  [
+   639,
+   479
+  ]
+ ],
+ "steps": [
+  [
+   0,
+   10,
+   "매트 앞에 서 있기 (기준 자세)"
+  ],
+  [
+   10,
+   16,
+   "매트로 쓰러지기 (카메라 기준 옆으로 눕기)"
+  ],
+  [
+   16,
+   36,
+   "누운 채 평소처럼 숨쉬기 (20초)"
+  ],
+  [
+   36,
+   56,
+   "호흡곤란 — 숨이 차서 헐떡이듯 힘들게 숨쉬기 (20초) · 몸은 움직이지 않기"
+  ],
+  [
+   56,
+   66,
+   "다시 평소처럼 숨쉬기"
+  ],
+  [
+   66,
+   76,
+   "천천히 일어나기"
+  ]
+ ],
+ "expect": [
+  [
+   "no_fall",
+   0,
+   10,
+   "처음 10초 경고 없음"
+  ],
+  [
+   "alarm",
+   10,
+   50,
+   "쓰러짐 → '낙상 의심' 또는 바닥 누움 '장시간 누움 확인 필요'"
+  ]
+ ],
+ "video": {
+  "file": "raw.mp4",
+  "frames": 2425,
+  "container_fps": 30.09,
+  "measured_fps": 29.917,
+  "real_seconds": 81.02
+ },
+ "keypoint_rows": 2340,
+ "note2": "자동 판정은 단계 시간표 구간과 실제 판단 상태 비교. 수행자가 안내와 다르게 움직였다면 raw.mp4 를 보고 판단"
+}

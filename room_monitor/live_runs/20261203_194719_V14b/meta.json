@@ -1,0 +1,11 @@
+{
+ "schema": 2,
+ "subject": "P01",
+ "note": "강의실, 평소30→곤란20→평소20→곤란20, 매트 1.5~1.8m",
+ "scenario": "V14b",
+ "started": "2026-12-03 19:47:19",
+ "plan": "scenario",
+ "split": "dev",
+ "view": "정면",
+ "kind": "live_recording"
+}

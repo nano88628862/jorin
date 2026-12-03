@@ -1,0 +1,11 @@
+{
+ "schema": 2,
+ "subject": "P01",
+ "note": "강의실, 평소 20초 → 호흡곤란 20초, 매트 1.5~1.8m",
+ "scenario": "V14",
+ "started": "2026-12-03 19:44:27",
+ "plan": "scenario",
+ "split": "dev",
+ "view": "정면",
+ "kind": "live_recording"
+}
