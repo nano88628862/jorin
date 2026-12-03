@@ -19,3 +19,9 @@ collect_20261202_181834_P03,상태 redone,wall_slide att1
 collect_20261203_113726_P02,상태 stopped,pick_up att1
 collect_20261203_113907_P02,상태 skipped,fall_forward att1
 collect_20261203_114146_P02,상태 skipped,fall_forward att1
+collect_20261203_153623_P04,상태 stopped,lying_getup att1
+collect_20261203_160752_P01,상태 redone,standup_collapse_to_lying att1
+collect_20261203_160752_P01,상태 redone,standup_collapse_to_lying att2
+collect_20261203_160752_P01,상태 redone,standup_collapse_to_lying att1
+collect_20261203_162248_P02,상태 redone,fall_forward att1
+collect_20261203_163331_P02,상태 redone,pushup_plank att1

@@ -66,7 +66,9 @@
 - 실시간: `fall_detector.py` v2.2 (RF 미사용). v2.1 = 정상 복귀 시 골반 높이 기준 서기 인정, v2.2 = 연속 하강 조건
   (급하강이 바닥 높이 시작 1.5초 이내였거나 진입 속도 ≥0.5 일 때만 FALL. 앉았다 멈춘 뒤 천천히 눕기는 LONG_LIE 경로로)
   + 바닥 영역 없고 높이로 판단 불가하면 '위치 미확인'으로 누움 시간 측정.
-- RF(`fall_rf.py`, `analysis/train_rf.py`)는 학습·저장만 되고 교차검증에서 v2 보다 나빠 꺼져 있다(`cfg/fall_model.json` enabled=false).
+- RF(`fall_rf.py`, `analysis/train_rf.py`): **2026-12-03 20:10 재학습본 `rf-20261203_2010` 적용 중**(`cfg/fall_model.json` enabled=true, 결합 mode=both).
+  221회 시도(오늘 15:30 이후 64회 추가, 8명)·사람 단위 교차검증: 검출 v2 68.0% → v2+RF 76.0%, 오경고 6.8% 동일, F1 0.750→0.803.
+  오늘 P01 세션은 2명이 찍었으나 한 묶음 `P01_1203` 으로 처리(검증상 보수적). 앞으로는 사람마다 다른 피험자 ID 사용. `live_runs/` 시나리오 녹화는 RF 학습에 쓰이지 않는다.
   추가 촬영 후 재학습: `nice -n 10 .venv/bin/python analysis/train_rf.py` (나아질 때만 자동 적용)
 - 회귀 시험: `nice -n 10 .venv/bin/python analysis/eval_v22.py` (개발 데이터 + live_runs 녹화본 다시 검출)
 - 녹화 시나리오: S1~S14 + S5b·S7b (`live_runs/run_scenario.py`), GUI `/live` 시나리오 탭. 수집 항목 26개(주저앉은 뒤 쓰러짐 2개 추가).
