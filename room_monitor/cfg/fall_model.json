@@ -1,15 +1,15 @@
 {
- "model": "models/fall_rf_20261203_2010.json",
+ "model": "models/fall_rf_20261203_2041.json",
  "enabled": true,
- "version": "rf-20261203_2010",
+ "version": "rf-20261203_2041",
  "combine": {
   "mode": "both",
-  "theta": 0.6,
+  "theta": 0.5,
   "dwell": 3.0,
   "rv": 0.0,
   "theta_f": 0.5
  },
- "updated": "2026-12-03 20:10:12",
- "reason": "교차검증에서 v2 보다 F1 향상·오경고율 유지",
- "previous": "models/fall_rf_20261203_1203.json"
+ "updated": "2026-12-03 20:41:09",
+ "reason": "교차검증에서 v2 보다 F1 향상·오경고율 유지·기존 데이터 검출률 유지",
+ "previous": "models/fall_rf_20261203_2010.json"
 }

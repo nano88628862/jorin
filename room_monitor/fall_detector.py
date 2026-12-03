@@ -30,7 +30,7 @@ try:
 except Exception:   # RF 모듈이 없어도 v2 상태 머신은 동작
     fall_rf = None
 
-VERSION = "v2.3"  # v2.3: 누움 경로를 '가만히 누운 시간' 기준으로 (뒤척이면 경고 안 함, 10분 체류는 확인) / v2.2: 연속 하강
+VERSION = "v2.4"  # v2.4: 장시간 누움 + 레이더 호흡 정상 30초 → 경고 해제(LIE_OK) / v2.3: 누움 경로를 '가만히 누운 시간' 기준으로 (뒤척이면 경고 안 함, 10분 체류는 확인) / v2.2: 연속 하강
 _V22 = "v2.2"  # v2.2: 연속 하강 조건(정상 눕기 오경고 감소) + 위치 미확인 누움 측정 / v2.1: 복귀 판정 개선
 _OLD_VERSION = "v2.1"  # v2.1: 정상 복귀 판정에서 골반 높이 기준 서기 인정 (낙상 판단 조건은 v2.0 과 같음)
 DEFAULTS = dict(
@@ -49,17 +49,22 @@ DEFAULTS = dict(
     act_thr=0.8, lie_floor_max=600.0,
     # 공통
     recover=2.0, unknown_after=1.0, gap_max=0.5, grace=5.0, ref_max_age=120.0, change_v=0.5,
+    # v2.4 (2026-12-03): 장시간 누움(LONG_LIE) 사건에서 바닥 누움 vital_clear_s 초 이상 + 레이더 호흡 신호 정상(vital_watch NORMAL)이면
+    # 경고 해제(LIE_OK). 사건은 열어 둔 채라 레이더 호흡 감시는 계속되고, 호흡 약함·레이더 대상 없음이 되면 경고로 되돌린다.
+    # 급하강 낙상 의심(FALL)은 해제하지 않는다. vital_status 를 넣어 주지 않으면(재생·학습) v2.3 과 같다.
+    vital_clear=True, vital_clear_s=30.0,
 )
 STATES = {
     "INIT": "기준 자세 대기", "NORMAL": "정상 활동", "CHANGE": "자세 변화 감지", "DESCENT": "급하강 감지",
     "LIE_WATCH": "바닥 누움 감시", "FALL": "낙상 의심", "LONG_LIE": "장시간 누움 확인 필요",
     "ESCALATED": "미확인 경고 단계 상향", "RECOVERED": "정상 자세 복귀", "UNKNOWN": "판단 불가",
     "NO_PERSON": "사람 미검출", "CAMERA_ERROR": "카메라 연결 오류",
+    "LIE_OK": "바닥 누움 · 호흡 정상 (경고 해제)",
 }
 LEVEL = {  # GUI 색상 단계
     "NORMAL": "ok", "RECOVERED": "ok", "INIT": "info", "CHANGE": "watch", "DESCENT": "watch", "LIE_WATCH": "watch",
     "LONG_LIE": "warn", "ESCALATED": "alarm", "FALL": "alarm", "UNKNOWN": "sensor", "NO_PERSON": "sensor",
-    "CAMERA_ERROR": "sensor",
+    "CAMERA_ERROR": "sensor", "LIE_OK": "ok",
 }
 NOSE, LEYE, REYE, LEAR, REAR, LSH, RSH = 0, 1, 2, 3, 4, 5, 6
 LHIP, RHIP, LKNE, RKNE, LANK, RANK = 11, 12, 13, 14, 15, 16
@@ -127,6 +132,7 @@ class FallDetector:
         self.peak_v = 0.0
         self.lie_s = 0.0              # 경로 B 바닥 누움 관측 누적 (움직임과 무관)
         self.still_s = 0.0            # v2.3 가만히 누운 시간 (뒤척임 때 0)
+        self.vital_status = None      # v2.4 레이더 바이탈 추적 상태 (pose_stream 이 매 프레임 넣어 줌, 없으면 None)
         self.prev_k, self.mwin, self.last_act_t, self.n_act = None, [0.0, 0.0], None, 0
         self.lie_off_t = None
         self.upright_s = 0.0
@@ -380,13 +386,22 @@ class FallDetector:
         elif self.lie_s >= p["lie_floor_max"]:
             self._open("LONG_LIE", t, f"뒤척임은 있으나 바닥 체류 {self.lie_s / 60:.0f}분 ({loc}) — 일어나지 못하는지 확인")
         inc_kind = self.incident["kind"] if self._active() else None
+        if inc_kind == "LONG_LIE" and p["vital_clear"]:
+            vs = self.vital_status
+            if not self.incident.get("cleared") and vs == "NORMAL" and self.lie_s >= p["vital_clear_s"]:
+                self.incident.update(cleared=True, cleared_t=t, cleared_reason=
+                    f"바닥 누움 {self.lie_s:.0f}초 · 레이더 호흡 신호 정상 → 경고 해제 (레이더 호흡 감시는 계속)")
+            elif self.incident.get("cleared") and vs not in ("NORMAL", "WATCHING", "SETTLING"):
+                self.incident.update(cleared=False, uncleared_t=t, cleared_reason="")
+                self.incident["stage_reason"] = f"경고 해제 후 레이더 상태 {vs} → 다시 확인 필요"
         if inc_kind == "FALL" and self.lie_s >= p["lie_escalate"]:
             self._stage(2, t, f"낙상 의심 후 바닥 누움 {self.lie_s:.0f}초 지속 (≥{p['lie_escalate']}초)")
-        elif inc_kind == "LONG_LIE" and self.still_s >= p["lie_escalate"]:
+        elif inc_kind == "LONG_LIE" and self.still_s >= p["lie_escalate"] and not self.incident.get("cleared"):
             self._stage(2, t, f"가만히 누움 {self.still_s:.0f}초 지속 (≥{p['lie_escalate']}초)")
         if self._active():
             st = self.incident_state()
-            why = self.incident["reason"] if st != "ESCALATED" else self.incident.get("stage_reason", "")
+            why = (self.incident.get("cleared_reason", "") if st == "LIE_OK" else
+                   self.incident["reason"] if st != "ESCALATED" else self.incident.get("stage_reason", ""))
             self._set(st, t, why + (f" · 현재 바닥 누움 {self.lie_s:.1f}초" if self.lie_s else ""))
         elif descent_ok and not cont_ok and self.low_s >= p["dwell"]:
             self._set("LIE_WATCH" if self.lie_s >= p["lie_watch"] else "CHANGE", t,
@@ -414,6 +429,8 @@ class FallDetector:
     def incident_state(self):
         if not self._active():
             return None
+        if self.incident.get("cleared"):
+            return "LIE_OK"
         if self.incident["stage"] >= 2:
             return "ESCALATED"
         return "FALL" if self.incident["kind"] == "FALL" else "LONG_LIE"

@@ -497,7 +497,7 @@ SCENARIOS.update({
         expect=[("no_alarm", 0, 62, "나가고 들어올 때 경고 없음 ('사람 미검출'은 괜찮음)")]),
 })
 
-STATE_COLOR = {"NORMAL": (61, 220, 132), "DESCENT": (255, 210, 63), "CHANGE": (255, 210, 63), "LIE_WATCH": (255, 210, 63),
+STATE_COLOR = {"NORMAL": (61, 220, 132), "DESCENT": (255, 210, 63), "CHANGE": (255, 210, 63), "LIE_WATCH": (255, 210, 63), "LIE_OK": (61, 220, 132),
                "FALL": (255, 59, 92), "ESCALATED": (255, 59, 92), "LONG_LIE": (255, 154, 46), "LYING_LONG": (255, 200, 0),
                "RECOVERED": (61, 220, 132), "UNKNOWN": (138, 147, 166), "INIT": (138, 147, 166), "NO_PERSON": (138, 147, 166),
                "CAMERA_ERROR": (138, 147, 166)}

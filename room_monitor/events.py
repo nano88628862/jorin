@@ -138,6 +138,14 @@ class EventManager:
                 self._publish(ev, "escalated")
             if meta.get("video_time_s") is not None:
                 ev["video_time_last_s"] = meta["video_time_s"]
+            if bool(inc.get("cleared")) != bool(ev.get("vital_cleared")) and not inc["recovered"]:   # v2.4 호흡 정상 → 경고 해제/복귀
+                if inc.get("cleared"):
+                    ev.update(vital_cleared=True, vital_cleared_at=time.strftime("%F %T"), sensor_status="cleared_vital",
+                              sensor_note=inc.get("cleared_reason", "레이더 호흡 신호 정상 → 경고 해제"))
+                    self._publish(ev, "vital_cleared")
+                else:
+                    ev.update(vital_cleared=False, sensor_status="active", sensor_note=inc.get("stage_reason", "경고 해제 취소 — 다시 확인 필요"))
+                    self._publish(ev, "vital_uncleared")
             if inc["recovered"] and not ev["recovered"]:
                 ev.update(recovered=True, recovered_at=time.strftime("%F %T"), sensor_status="recovered",
                           sensor_note="서기 자세 유지 → 정상 자세 복귀 (사건 처리는 관리자 확인 필요)")

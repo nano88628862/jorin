@@ -252,6 +252,7 @@ class Detector:
             try:   # 낙상 사건 중 레이더 바이탈 추적 → 호흡 약함 의심이면 같은 관제 사건을 3단계로
                 vs = vwatch.update(cap_ts, fo, rad)
                 self.fall_out["vital"] = vs
+                self.fall.vital_status = vs.get("status")   # v2.4: 장시간 누움 + 호흡 정상이면 다음 프레임부터 경고 해제
                 fo = dict(fo, vital=vs)
                 ev.on_vital(vs, fo)
             except Exception as e:

@@ -13,7 +13,7 @@
   4) 최근 win_s 초 세기 중앙값 < min(abs_thr, rel × 기준선) 이 hold_s 초 이상 → WEAK.
      WEAK 이후 중앙값 ≥ 기준 × recover_ratio 가 되면 '호흡 신호 회복'(사건 기록·경고 이력은 유지).
 v2 (2026-12-03 저녁, 기본값): 판단 신호를 원본 호흡 파형(breath_wave) 최근 4초 표준편차로 바꿈 (signal='wave').
-  기준 = min(0.06, 0.35 × 본인 기준선), 3초 유지, 안정 대기 15초(기준선 3~15초).
+  기준 = min(0.06, 0.35 × 본인 기준선), 5초 유지(2026-12-03 밤 3→5초: 숨 멈춤 약 15초에 감지, 중간 14.5초), 안정 대기 15초(기준선 3~15초).
   재검증: 숨 참기 시작 후 10~20초(중간 12.5초)에 감지, 숨 참기 없는 누움 녹화 오경고 0 (v1 세기 방식: 8~25초, 오경고 1).
   레이더 펌웨어 자체 지연이 약 8~10초라 이보다 빨리 잡을 수는 없다.
 근거: live_runs/ 의 V5·V6·V9·V10 녹화를 analysis/eval_vital.py 로 다시 돌려 확인 (숨 참기 녹화 5개, 정상 호흡 누움 녹화 소수).
@@ -25,7 +25,7 @@ from collections import deque
 HERE = os.path.dirname(os.path.abspath(__file__))
 CFG = os.path.join(HERE, "cfg", "vital_params.json")
 DEFAULTS = dict(enabled=True, settle_s=15.0, base_from=3.0, base_to=15.0, win_s=10.0, abs_thr=0.025, rel=0.5,
-                hold_s=3.0, recover_ratio=1.5, track_win=3.0, track_frac=0.5, no_target_s=10.0, min_win_n=3, min_base_n=4,
+                hold_s=5.0, recover_ratio=1.5, track_win=3.0, track_frac=0.5, no_target_s=10.0, min_win_n=3, min_base_n=4,
                 # signal: 'dev' = 펌웨어 호흡 세기(breath_dev) 중앙값 / 'wave' = 원본 호흡 파형(breath_wave) 최근 wave_win 초 표준편차
                 #         / 'both' = 둘 다 약해야 함 / 'either' = 하나라도 약하면
                 signal="wave", wave_win=4.0, wave_abs=0.06, wave_rel=0.35)
