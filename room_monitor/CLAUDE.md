@@ -61,3 +61,13 @@
 - 응급관제센터 GUI 본체는 노트북·팀원 PC 에 있다(Jetson 에 없음). 새로 만들지 말고 위 API 로 연결한다.
 - 실시간 테스트 결과: `live_tests/live_tests.jsonl`. 1분 시나리오 녹화: `live_runs/run_scenario.py S1~S5`.
 - 프로세스를 끌 때 `pkill -f <패턴>`을 쓰지 않는다(Claude 셸 자신의 명령줄과 일치해 셸이 종료됨). PID 로 종료한다.
+
+## 2026-12-03 현재 판단 구성 (v2.2)
+- 실시간: `fall_detector.py` v2.2 (RF 미사용). v2.1 = 정상 복귀 시 골반 높이 기준 서기 인정, v2.2 = 연속 하강 조건
+  (급하강이 바닥 높이 시작 1.5초 이내였거나 진입 속도 ≥0.5 일 때만 FALL. 앉았다 멈춘 뒤 천천히 눕기는 LONG_LIE 경로로)
+  + 바닥 영역 없고 높이로 판단 불가하면 '위치 미확인'으로 누움 시간 측정.
+- RF(`fall_rf.py`, `analysis/train_rf.py`)는 학습·저장만 되고 교차검증에서 v2 보다 나빠 꺼져 있다(`cfg/fall_model.json` enabled=false).
+  추가 촬영 후 재학습: `nice -n 10 .venv/bin/python analysis/train_rf.py` (나아질 때만 자동 적용)
+- 회귀 시험: `nice -n 10 .venv/bin/python analysis/eval_v22.py` (개발 데이터 + live_runs 녹화본 다시 검출)
+- 녹화 시나리오: S1~S14 + S5b·S7b (`live_runs/run_scenario.py`), GUI `/live` 시나리오 탭. 수집 항목 26개(주저앉은 뒤 쓰러짐 2개 추가).
+- 카메라를 옮겼으면(현재 실험실) `/live` 설정 탭에서 바닥 영역을 지정해야 바닥/침대 구분이 된다.
