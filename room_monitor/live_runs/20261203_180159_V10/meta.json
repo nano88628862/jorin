@@ -1,0 +1,11 @@
+{
+ "schema": 2,
+ "subject": "P01",
+ "note": "강의실, 바닥 영역 확장 후, 매트 레이더 약 1.5m",
+ "scenario": "V10",
+ "started": "2026-12-03 18:01:59",
+ "plan": "scenario",
+ "split": "dev",
+ "view": "정면",
+ "kind": "live_recording"
+}
