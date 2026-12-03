@@ -8,9 +8,20 @@ from analyze_dataset import wcsv, OUT
 sys.path.insert(0, D.ROOT); sys.path.insert(0, os.path.join(D.ROOT, "live_runs"))
 import fall_detector as F22
 import run_scenario as RS
-bak = sorted(glob.glob(os.path.join(D.ROOT, "fall_detector.py.bak.*")))[-1]
-F21 = types.ModuleType("v21"); importlib.machinery.SourceFileLoader("v21", bak).exec_module(F21)
-assert F21.VERSION.startswith("v2.1"), F21.VERSION
+def _load_version(prefix):
+    """fall_detector.py 백업 중 VERSION 이 prefix 로 시작하는 가장 최근 것."""
+    for b in sorted(glob.glob(os.path.join(D.ROOT, "fall_detector.py.bak.*")), reverse=True):
+        m = types.ModuleType("fd_" + prefix.replace(".", "_"))
+        try:
+            importlib.machinery.SourceFileLoader(m.__name__, b).exec_module(m)
+        except Exception:
+            continue
+        if m.VERSION.startswith(prefix):
+            return m
+    raise SystemExit(f"{prefix} 백업 없음")
+
+
+F21 = _load_version("v2.1")
 
 
 def replay_take(mod, T, **prm):
