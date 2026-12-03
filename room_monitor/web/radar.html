@@ -415,7 +415,7 @@ loadCatalog();
 const PLAN_FROM = '2026-12-03 14:15:00';
 const PLAN = [
   {b: '0. 센서 점검 (5분)', tip: '카메라와 레이더가 같은 곳(정면 0.5~2m)을 보고 있는지 먼저 확인'},
-  {id: 'SYNC', n: 2, t: '카메라↔레이더 시간차 측정', note: '이 줄을 누르면 바로 20초 측정 시작 → 정면 1~2m에서 좌우로 걷기 (녹화 아님)'},
+  {id: 'SYNC', n: 1, t: '카메라↔레이더 시간차 측정', note: '이 줄을 누르면 바로 20초 측정 시작 → 정면 1~2m에서 좌우로 걷기 (녹화 아님)'},
   {id: 'V0', n: 1, note: '모두 화면·레이더 밖으로'},
   {b: '1. 의자 블록 — 레이더 정면 1m 의자, 의자 옆에 매트 (약 25분)'},
   {id: 'V1', n: 2, note: '들숨마다 Space · 끝나기 전 맥박 입력'},
@@ -435,7 +435,7 @@ const PLAN = [
   {b: '3. 시간 남으면'},
   {id: 'V2', n: 1, note: '의자 1.5m'}, {id: 'V8', n: 1, note: '2명'}, {id: 'S12', n: 1}, {id: 'S13', n: 1, note: '벽'}, {id: 'S5b', n: 1, note: '벽'},
 ];
-let runCount = {}, syncDone = 0, lastSyncAt = null;
+let runCount = {}, syncDone = 0, lastSyncAt = null, syncLow = false;
 async function loadRuns() {
   try {
     const r = await (await fetch('/api/rec/runs?n=200', {cache: 'no-store'})).json();
@@ -454,7 +454,7 @@ function renderPlan() {
     const sc = scOf(it.id), name = it.t || (sc ? sc.name : it.id), dur = sc ? ` · ${sc.duration_s}초` : '';
     h += `<div class="planit" data-id="${it.id}" style="display:flex;gap:8px;align-items:baseline;padding:6px 8px;border-radius:8px;cursor:pointer;` +
          `${isNext ? 'background:#1d2a3d;border:1px solid var(--acc)' : 'border:1px solid transparent'}${ok ? ';opacity:.55' : ''}">` +
-         `<span style="width:20px">${ok ? '✅' : isNext ? '▶' : '☐'}</span><b style="min-width:38px">${it.id === 'SYNC' ? '⏱' : it.id}</b>` +
+         `<span style="width:20px">${ok ? '✅' : isNext ? '▶' : '☐'}</span><b style="min-width:38px">${it.id === 'SYNC' ? (syncLow ? '⏱⚠' : '⏱') : it.id}</b>` +
          `<span style="flex:1">${name}${dur}${it.note ? `<span class="muted" style="font-size:12px"> — ${it.note}</span>` : ''}</span>` +
          `<b style="font-variant-numeric:tabular-nums">${Math.min(c, 99)}/${it.n}</b></div>`;
   }
@@ -465,7 +465,7 @@ function renderPlan() {
     if (!recActive && scOf(id)) { $('#scSel').value = id; scDesc(); $('#recCard').scrollIntoView({behavior: 'smooth', block: 'start'}); }
   });
 }
-setInterval(() => { if (st && st.sync && !st.sync.running && st.sync.ok && st.sync.at !== lastSyncAt) { lastSyncAt = st.sync.at; syncDone++; renderPlan(); } }, 1000);
+setInterval(() => { if (st && st.sync && !st.sync.running && st.sync.at !== lastSyncAt && st.sync.lag_ms != null) { lastSyncAt = st.sync.at; syncDone++; if (!st.sync.ok) syncLow = true; renderPlan(); } }, 1000);
 setInterval(loadRuns, 5000);
 setTimeout(loadRuns, 600);
 
