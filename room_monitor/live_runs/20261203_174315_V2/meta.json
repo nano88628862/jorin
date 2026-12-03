@@ -1,0 +1,11 @@
+{
+ "schema": 2,
+ "subject": "P01",
+ "note": "강의실, 레이더 1m·아래15도, 들숨 Space 탭",
+ "scenario": "V2",
+ "started": "2026-12-03 17:43:15",
+ "plan": "scenario",
+ "split": "dev",
+ "view": "정면",
+ "kind": "live_recording"
+}

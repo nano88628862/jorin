@@ -1,0 +1,11 @@
+{
+ "schema": 2,
+ "subject": "P01",
+ "note": "강의실, 레이더 1m·아래15도, 레이더 x오프셋 약 0.5m",
+ "scenario": "V1",
+ "started": "2026-12-03 17:39:58",
+ "plan": "scenario",
+ "split": "dev",
+ "view": "정면",
+ "kind": "live_recording"
+}

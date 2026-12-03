@@ -57,6 +57,16 @@ td b{font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
+<div id="recBar" style="display:none;position:fixed;top:0;left:0;right:0;z-index:999;padding:14px 22px;background:#2a0d14;border-bottom:3px solid #ff3b5c;box-shadow:0 4px 20px #0008">
+  <div style="display:flex;gap:18px;align-items:baseline;flex-wrap:wrap">
+    <span id="rbId" style="font-weight:800;color:#ffc2cb;font-size:18px"></span>
+    <span id="rbStep" style="font-size:18px;color:#ffd23f;font-weight:700"></span>
+    <span id="rbTaps" style="margin-left:auto;font-size:15px;color:#cfd6e4"></span>
+  </div>
+  <div id="rbNow" style="font-size:34px;font-weight:900;margin-top:4px;color:#fff"></div>
+  <div id="rbNext" style="font-size:16px;color:#aab3c5;margin-top:2px"></div>
+  <div style="height:8px;background:#0006;border-radius:4px;margin-top:8px"><div id="rbProg" style="height:8px;width:0;background:#ff3b5c;border-radius:4px"></div></div>
+</div>
 <div class="wrap">
 <header>
   <h1>레이더 바이탈 · 지연 확인</h1>
@@ -394,6 +404,14 @@ async function pollRec() {
   $('#recStart').disabled = recActive; $('#scSel').disabled = recActive;
   $('#recCard').style.borderColor = recActive ? 'var(--bad)' : '';
   $('#cueBox').style.display = recActive ? '' : 'none';
+  $('#recBar').style.display = recActive ? '' : 'none'; document.body.style.paddingTop = recActive ? ($('#recBar').offsetHeight + 'px') : '';
+  if (recActive) { const cd = R.phase === 'countdown';
+    $('#rbId').textContent = `● 녹화 중 ${R.id}${R.paused ? ' (일시정지)' : ''}`;
+    $('#rbStep').textContent = cd ? `${Math.ceil(R.countdown)}초 후 시작` : `단계 ${R.step ?? '-'}/${R.steps} · 이 단계 ${Math.ceil(R.step_left ?? 0)}초 남음 · 전체 ${Math.floor(R.t)}/${R.total}초 (끝까지 ${Math.max(0, Math.ceil(R.total - R.t))}초)`;
+    $('#rbNow').textContent = cd ? '준비: ' + (R.cue || '') : (R.cue || '');
+    $('#rbNext').textContent = R.next ? '다음: ' + R.next : (cd ? '' : '마지막 단계');
+    $('#rbProg').style.width = cd ? '0' : Math.min(100, 100 * R.t / R.total) + '%';
+    $('#rbTaps').textContent = `최근 1분 들숨 탭 ${taps.length}회 (Space)`; }
   if (recActive) {
     $('#recTime').innerHTML = `<b style="color:var(--bad)">● ${R.id} ${R.phase === 'countdown' ? '시작 ' + Math.ceil(R.countdown) + '초 전' : Math.floor(R.t) + ' / ' + R.total + '초'}${R.paused ? ' (일시정지)' : ''}</b>`;
     $('#cueStep').textContent = R.phase === 'countdown' ? '곧 시작' : `단계 ${R.step ?? '-'}/${R.steps} · 이 단계 ${R.step_left ?? '-'}초 남음`;

@@ -1,0 +1,11 @@
+{
+ "schema": 2,
+ "subject": "P01",
+ "note": "강의실, 1.5m 재촬영, 들숨 Space 탭",
+ "scenario": "V2",
+ "started": "2026-12-03 17:46:40",
+ "plan": "scenario",
+ "split": "dev",
+ "view": "정면",
+ "kind": "live_recording"
+}
