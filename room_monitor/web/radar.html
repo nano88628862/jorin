@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>레이더 바이탈 · 지연 확인</title>
+<style>
+:root{
+  --bg:#0e1116; --card:#161a22; --card2:#1c212b; --line:#2a303c; --text:#e9ecf2; --muted:#8a93a6;
+  --ok:#3ddc84; --watch:#ffd23f; --warn:#ff9a2e; --bad:#ff4d63; --acc:#5aa9ff; --breath:#4fd1c5; --heart:#ff6b8a;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);
+  font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif}
+button{font:inherit;color:inherit}
+a{color:var(--acc)}
+.wrap{max-width:1560px;margin:0 auto;padding:16px}
+header{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+header h1{font-size:20px;margin:0 6px 0 0;font-weight:700}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;background:var(--card2);
+  border:1px solid var(--line);font-size:13px;color:var(--muted);white-space:nowrap}
+.pill b{color:var(--text)}
+.pill.bad{background:#3a0f18;border-color:var(--bad);color:#ffc2cb}
+.pill.good b{color:var(--ok)}
+.spacer{flex:1}
+.grid{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:16px}
+@media (max-width:1100px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.card+.card{margin-top:16px}
+.card h2{margin:0 0 10px;font-size:13px;font-weight:600;color:var(--muted);display:flex;gap:8px;align-items:center}
+.card h2 .r{margin-left:auto;font-weight:400}
+.vitals{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.vbox{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:14px}
+.vbox .k{font-size:13px;color:var(--muted)}
+.vbox .v{font-size:clamp(34px,4vw,54px);font-weight:900;letter-spacing:-1px;line-height:1.1;font-variant-numeric:tabular-nums}
+.vbox .v small{font-size:15px;font-weight:600;color:var(--muted);margin-left:4px}
+.vbox .s{font-size:12.5px;color:var(--muted);margin-top:4px;font-variant-numeric:tabular-nums}
+.breath .v{color:var(--breath)} .heart .v{color:var(--heart)}
+.note{font-size:13px;color:#cfd6e4;line-height:1.55;margin-top:10px}
+.note.warn{color:var(--watch)}
+canvas{display:block;width:100%;background:#0b0e13;border-radius:10px;border:1px solid var(--line)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.btn{padding:9px 14px;border-radius:10px;background:var(--card2);border:1px solid var(--line);cursor:pointer;font-weight:600}
+.btn.acc{background:var(--acc);border-color:var(--acc);color:#06121f}
+.btn.big{padding:14px 22px;font-size:17px}
+.btn:disabled{opacity:.5;cursor:default}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+td{padding:7px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+td:first-child{color:var(--muted);width:44%}
+td b{font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.cam{width:100%;border-radius:10px;background:#000;display:block;aspect-ratio:4/3;object-fit:contain}
+.two{display:grid;grid-template-columns:3fr 2fr;gap:10px}
+.lg{display:flex;gap:12px;font-size:12px;color:var(--muted);margin-top:6px;flex-wrap:wrap}
+.lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>레이더 바이탈 · 지연 확인</h1>
+  <span class="pill" id="pStat">레이더 <b>-</b></span>
+  <span class="pill" id="pFps">프레임 <b>-</b></span>
+  <span class="pill" id="pDrop">누락 <b>-</b></span>
+  <span class="pill" id="pTrk">추적 인원 <b>-</b></span>
+  <span class="pill" id="pPres">재실 <b>-</b></span>
+  <span class="spacer"></span>
+  <a class="pill" href="/">촬영 화면</a><a class="pill" href="/live">낙상 판단</a>
+</header>
+
+<div class="grid">
+<div>
+  <div class="card">
+    <h2>바이탈 사인 (펌웨어 출력값) <span class="r" id="vsAge">-</span></h2>
+    <div class="vitals">
+      <div class="vbox breath"><div class="k">호흡수</div><div class="v"><span id="br">-</span><small>회/분</small></div>
+        <div class="s" id="brMed">최근 5회 중앙값 -</div></div>
+      <div class="vbox heart"><div class="k">심박수</div><div class="v"><span id="hr">-</span><small>bpm</small></div>
+        <div class="s" id="hrMed">최근 5회 중앙값 -</div></div>
+      <div class="vbox"><div class="k">호흡 변화량 (breathDeviation)</div><div class="v" style="font-size:clamp(26px,3vw,38px)" id="dev">-</div>
+        <div class="s" id="vsState">-</div></div>
+    </div>
+    <div class="note" id="vsNote"></div>
+  </div>
+
+  <div class="card">
+    <h2>호흡 파형 <span class="muted">(최근 30초 · 오른쪽 끝 = 지금)</span><span class="r" id="tapInfo">탭 -</span></h2>
+    <canvas id="cvBreath" height="190"></canvas>
+    <div class="row">
+      <button class="btn acc big" id="tapBtn">숨 들이쉴 때 누르기 (Space)</button>
+      <button class="btn" id="tapClear">탭 지우기</button>
+      <span class="muted" style="font-size:13px">노란 세로선 = 내가 누른 시점. 파형 꼭대기가 선보다 얼마나 늦게 오는지 보면 표시 지연을 알 수 있습니다.</span>
+    </div>
+    <div class="lg"><span><i style="background:var(--breath)"></i>호흡 파형</span><span><i style="background:var(--watch)"></i>들숨 탭</span></div>
+  </div>
+
+  <div class="card">
+    <h2>심박 파형 <span class="muted">(최근 30초)</span></h2>
+    <canvas id="cvHeart" height="130"></canvas>
+  </div>
+
+  <div class="card">
+    <h2>호흡수·심박수 추이 <span class="muted">(최근 약 5분, 갱신마다 1점)</span></h2>
+    <canvas id="cvTrend" height="170"></canvas>
+    <div class="lg"><span><i style="background:var(--breath)"></i>호흡수 (왼쪽 축)</span><span><i style="background:var(--heart)"></i>심박수 (오른쪽 축)</span></div>
+  </div>
+</div>
+
+<div>
+  <div class="card" id="recCard">
+    <h2>바이탈 테스트 기록 <span class="r" id="recTime"></span></h2>
+    <div class="row" style="margin-top:0">
+      <select id="scSel" class="btn" style="flex:1;min-width:220px"></select>
+      <input id="subj" class="btn" placeholder="피험자 ID" style="width:110px">
+    </div>
+    <div class="note" id="scDesc"></div>
+    <div class="row">
+      <button class="btn acc" id="recStart">기록 시작</button>
+      <button class="btn" id="recStop" disabled>기록 종료</button>
+      <button class="btn" id="mHoldS" disabled>숨참기 시작</button>
+      <button class="btn" id="mHoldE" disabled>숨참기 끝</button>
+      <button class="btn" id="mEvt" disabled>이벤트 표시</button>
+    </div>
+    <div class="row">
+      <input id="pulse" class="btn" type="number" placeholder="맥박 (30초×2)" style="width:150px">
+      <button class="btn" id="mPulse" disabled>맥박 입력</button>
+      <span class="muted" style="font-size:12.5px">손목 맥박을 30초 세어 ×2 한 값 (또는 스마트워치 값)</span>
+    </div>
+    <div class="note" id="recRes"></div>
+  </div>
+
+  <div class="card">
+    <h2>카메라 · 레이더 위치 <span class="r muted" id="boxInfo"></span></h2>
+    <div class="two">
+      <img class="cam" src="/stream" alt="카메라">
+      <canvas id="cvTop" height="300"></canvas>
+    </div>
+    <div class="lg"><span>위에서 본 모습 · 레이더는 아래 가운데 ▲</span><span><i style="background:#8fb3ff"></i>점구름</span>
+      <span><i style="background:var(--ok)"></i>추적된 사람</span><span><i style="border:1px dashed #556;background:none"></i>추적 영역</span></div>
+  </div>
+
+  <div class="card">
+    <h2>데이터 지연</h2>
+    <table>
+      <tr><td>레이더 프레임 주기 (실측 / 설정)</td><td><b id="lPer">-</b></td></tr>
+      <tr><td>프레임 도착 흔들림 (중앙 / 95% / 최대)</td><td><b id="lJit">-</b><div class="muted" style="font-size:12px">정상 도착 시각보다 추가로 늦은 정도</div></td></tr>
+      <tr><td>프레임 사이 최대 간격 · 누락</td><td><b id="lGap">-</b></td></tr>
+      <tr><td>시리얼 전송 시간 (패킷 평균)</td><td><b id="lUart">-</b></td></tr>
+      <tr><td>서버 ↔ 브라우저 왕복 (ping)</td><td><b id="lRtt">-</b></td></tr>
+      <tr><td>레이더 수신 → 화면 도착 (중앙 / 95%)</td><td><b id="lAge">-</b></td></tr>
+      <tr><td>바이탈 갱신 주기 (실측 / 설정)</td><td><b id="lVsUpd">-</b></td></tr>
+      <tr><td>바이탈 계산 창 (설정)</td><td><b id="lVsWin">-</b><div class="muted" style="font-size:12px">호흡수·심박수는 이 시간 동안의 신호로 계산되므로 실제 변화가 숫자에 반영되기까지 수~수십 초 걸림</div></td></tr>
+      <tr><td>카메라 ↔ 레이더 시간차</td><td><b id="lSync">측정 전</b><div class="muted" style="font-size:12px" id="lSyncD"></div></td></tr>
+    </table>
+    <div class="row">
+      <button class="btn acc" id="syncBtn">카메라↔레이더 시간차 측정 (20초)</button>
+    </div>
+    <div class="note">측정 방법: 버튼을 누른 뒤 20초 동안 <b>카메라와 레이더 앞(1~2m)에서 좌우로 천천히 걸었다 멈췄다</b> 반복합니다. 두 센서가 같은 움직임을 언제 보는지 비교해 시간차를 계산합니다.</div>
+  </div>
+
+  <div class="card">
+    <h2>레이더 연결</h2>
+    <table>
+      <tr><td>상태</td><td><b id="cStat">-</b><div class="muted" style="font-size:12px" id="cDet"></div></td></tr>
+      <tr><td>설정 파일</td><td><b id="cCfg">-</b></td></tr>
+      <tr><td>받은 프레임 · 재연결</td><td><b id="cCnt">-</b></td></tr>
+      <tr><td>설치 위치 (cfg)</td><td><b id="cPos">-</b></td></tr>
+    </table>
+  </div>
+</div>
+</div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const WIN = 30;                 // 파형 표시 초
+let off = 0, rttBest = 1e9, rttLast = null;   // off = 서버시계 - 브라우저시계 (초)
+let wave = [], trend = [], taps = [], lastVs = -1, cfg = null, frame = null, vitals = null;
+let ages = [], st = null;
+const now = () => Date.now() / 1000 + off;
+const fmt = (v, d = 1) => v == null || isNaN(v) ? '-' : Number(v).toFixed(d);
+const med = a => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
+const q = (a, p) => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(p * s.length))]; };
+
+async function ping() {
+  const c0 = Date.now() / 1000;
+  try {
+    const r = await (await fetch('/api/radar/ping', {cache: 'no-store'})).json();
+    const c1 = Date.now() / 1000, rtt = c1 - c0;
+    rttLast = rtt;
+    if (rtt <= rttBest * 1.5 || rttBest > 1) { if (rtt < rttBest) rttBest = rtt; off = r.t - (c0 + c1) / 2; }
+  } catch (e) {}
+}
+
+async function loadState() {
+  try {
+    st = await (await fetch('/api/radar/state', {cache: 'no-store'})).json();
+    cfg = st.cfg; wave = st.wave || []; trend = st.trend || []; lastVs = st.vs_seq ?? -1;
+    frame = st.frame; vitals = st.vitals; renderSlow();
+  } catch (e) {}
+}
+
+function onMsg(m) {
+  frame = m.frame;
+  if (frame) { ages.push(now() - frame.t); if (ages.length > 150) ages.shift(); }
+  if (m.vitals && m.vs_seq !== lastVs) {
+    lastVs = m.vs_seq; vitals = m.vitals;
+    const v = m.vitals, n = v.breath_wave.length;
+    for (let k = 0; k < n; k++) wave.push([v.t - (n - 1 - k) * v.dt, v.breath_wave[k], v.heart_wave[k]]);
+    trend.push([v.t, v.br, v.hr, v.breath_dev]);
+    const cut = now() - 45; while (wave.length && wave[0][0] < cut) wave.shift();
+    if (trend.length > 240) trend.shift();
+    renderVitals();
+  }
+  $('#pStat').innerHTML = `레이더 <b>${m.connected && frame && now() - frame.t < 2 ? '수신 중' : m.status}</b>`;
+  $('#pStat').className = 'pill ' + (m.connected ? 'good' : 'bad');
+  if (frame) {
+    $('#pTrk').innerHTML = `추적 인원 <b>${frame.tracks.length}</b>`;
+    $('#pPres').innerHTML = `재실 <b>${frame.presence == null ? '-' : frame.presence ? '있음' : '없음'}</b>`;
+  }
+}
+
+function renderVitals() {
+  const v = vitals; if (!v) return;
+  const age = now() - v.t;
+  $('#br').textContent = fmt(v.br); $('#hr').textContent = fmt(v.hr); $('#dev').textContent = fmt(v.breath_dev, 3);
+  const last5 = trend.slice(-5);
+  $('#brMed').textContent = `최근 5회 중앙값 ${fmt(med(last5.map(r => r[1])))}`;
+  $('#hrMed').textContent = `최근 5회 중앙값 ${fmt(med(last5.map(r => r[2])))}`;
+  const ntr = frame ? frame.tracks.length : 0;
+  let s, note = '', cls = 'note';
+  if (age > 5) { s = '갱신 멈춤'; note = `마지막 갱신 ${fmt(age, 0)}초 전 — 레이더 수신 상태를 확인하세요.`; cls = 'note warn'; }
+  else if (!ntr) { s = '추적된 사람 없음'; note = '추적된 사람이 없을 때 나오는 바이탈 값은 의미가 없습니다. 레이더 정면 0.5~2m(추적 영역) 안에 앉아 주세요.'; cls = 'note warn'; }
+  else if (!v.breath_dev) { s = '호흡 신호 없음'; }
+  else if (v.breath_dev < 0.02) { s = '호흡 신호 약함 (숨 참음?)'; note = '호흡 변화량이 매우 작습니다. 숨을 참고 있거나 몸이 레이더를 벗어났을 수 있습니다. (0.02 기준은 참고값)'; }
+  else s = '측정 중';
+  $('#vsState').textContent = `${s} · 사람 ${v.id} · range bin ${v.range_bin}`;
+  $('#vsNote').className = cls; $('#vsNote').textContent = note;
+}
+
+function setupCanvas(cv) {
+  const r = devicePixelRatio || 1, w = cv.clientWidth, h = cv.height_css || (cv.height_css = cv.height);
+  if (cv.width !== Math.round(w * r)) { cv.width = Math.round(w * r); cv.height = Math.round(h * r); cv.style.height = h + 'px'; }
+  const c = cv.getContext('2d'); c.setTransform(r, 0, 0, r, 0, 0); c.clearRect(0, 0, w, h);
+  return [c, w, h];
+}
+
+function drawWave(cv, idx, color, withTaps) {
+  const [c, w, h] = setupCanvas(cv);
+  const t1 = now(), t0 = t1 - WIN, pad = 26;
+  const pts = wave.filter(r => r[0] >= t0);
+  c.strokeStyle = '#222a36'; c.fillStyle = '#5d6678'; c.font = '11px sans-serif'; c.lineWidth = 1;
+  for (let s = 0; s <= WIN; s += 5) {
+    const x = pad + (w - pad - 6) * (1 - s / WIN);
+    c.beginPath(); c.moveTo(x, 4); c.lineTo(x, h - 16); c.stroke(); c.fillText(s ? `-${s}s` : '지금', x - 12, h - 3);
+  }
+  if (withTaps) {
+    c.strokeStyle = '#ffd23f'; c.lineWidth = 2;
+    for (const t of taps) if (t >= t0) { const x = pad + (w - pad - 6) * ((t - t0) / WIN); c.beginPath(); c.moveTo(x, 4); c.lineTo(x, h - 16); c.stroke(); }
+  }
+  if (pts.length < 2) { c.fillStyle = '#8a93a6'; c.fillText('파형 대기 중…', w / 2 - 30, h / 2); return; }
+  let lo = Math.min(...pts.map(r => r[idx])), hi = Math.max(...pts.map(r => r[idx]));
+  if (hi - lo < 1e-6) { hi += 1e-3; lo -= 1e-3; }
+  const m = (hi - lo) * 0.1; lo -= m; hi += m;
+  c.strokeStyle = color; c.lineWidth = 2; c.beginPath();
+  pts.forEach((r, i) => { const x = pad + (w - pad - 6) * ((r[0] - t0) / WIN), y = 6 + (h - 26) * (1 - (r[idx] - lo) / (hi - lo)); i ? c.lineTo(x, y) : c.moveTo(x, y); });
+  c.stroke();
+}
+
+function drawTrend() {
+  const [c, w, h] = setupCanvas($('#cvTrend'));
+  if (trend.length < 2) { c.fillStyle = '#8a93a6'; c.font = '12px sans-serif'; c.fillText('추이 대기 중…', w / 2 - 30, h / 2); return; }
+  const t1 = now(), t0 = Math.min(trend[0][0], t1 - 60), pl = 34, pr = 38;
+  const X = t => pl + (w - pl - pr) * ((t - t0) / (t1 - t0));
+  const Yb = v => 8 + (h - 28) * (1 - v / 40), Yh = v => 8 + (h - 28) * (1 - (v - 40) / 100);   // 호흡 0~40, 심박 40~140
+  c.font = '11px sans-serif'; c.strokeStyle = '#222a36'; c.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const y = 8 + (h - 28) * i / 4; c.beginPath(); c.moveTo(pl, y); c.lineTo(w - pr, y); c.stroke();
+    c.fillStyle = '#4fd1c5'; c.fillText(String(40 - i * 10), 6, y + 4);
+    c.fillStyle = '#ff6b8a'; c.fillText(String(140 - i * 25), w - pr + 6, y + 4);
+  }
+  c.fillStyle = '#5d6678'; c.fillText(`-${Math.round(t1 - t0)}s`, pl, h - 4); c.fillText('지금', w - pr - 22, h - 4);
+  for (const [idx, col, Y] of [[1, '#4fd1c5', Yb], [2, '#ff6b8a', Yh]]) {
+    c.strokeStyle = col; c.lineWidth = 2; c.beginPath();
+    trend.forEach((r, i) => { const x = X(r[0]), y = Y(Math.max(0, r[idx])); i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.stroke();
+  }
+}
+
+function drawTop() {
+  const cv = $('#cvTop'), [c, w, h] = setupCanvas(cv);
+  const box = (cfg && cfg.box) || [-1.5, 1.5, 0.5, 2, 0, 3];
+  const xr = [Math.min(-2, box[0] - 0.5), Math.max(2, box[1] + 0.5)], yr = [0, Math.max(3, box[3] + 0.5)];
+  const sc = Math.min(w / (xr[1] - xr[0]), (h - 14) / (yr[1] - yr[0]));
+  const X = x => w / 2 + x * sc, Y = y => h - 10 - y * sc;
+  c.strokeStyle = '#1f2632'; c.fillStyle = '#5d6678'; c.font = '10px sans-serif';
+  for (let y = 1; y <= yr[1]; y++) { c.beginPath(); c.arc(X(0), Y(0), y * sc, Math.PI, 2 * Math.PI); c.stroke(); c.fillText(y + 'm', X(0) + 3, Y(y) + 11); }
+  c.setLineDash([5, 4]); c.strokeStyle = '#556'; c.strokeRect(X(box[0]), Y(box[3]), (box[1] - box[0]) * sc, (box[3] - box[2]) * sc); c.setLineDash([]);
+  c.fillStyle = '#e9ecf2'; c.beginPath(); c.moveTo(X(0), Y(0) - 9); c.lineTo(X(0) - 7, Y(0) + 3); c.lineTo(X(0) + 7, Y(0) + 3); c.fill();
+  if (!frame) return;
+  for (const p of frame.points) { c.fillStyle = `rgba(143,179,255,${Math.min(1, 0.35 + p[4] / 40)})`; c.beginPath(); c.arc(X(p[0]), Y(p[1]), 2.6, 0, 7); c.fill(); }
+  for (const t of frame.tracks) {
+    c.strokeStyle = '#3ddc84'; c.lineWidth = 2.5; c.beginPath(); c.arc(X(t.pos[0]), Y(t.pos[1]), 11, 0, 7); c.stroke();
+    c.fillStyle = '#3ddc84'; c.font = 'bold 12px sans-serif';
+    c.fillText(`#${t.id}  ${t.pos[1].toFixed(1)}m  z${t.pos[2].toFixed(1)}`, X(t.pos[0]) + 14, Y(t.pos[1]) + 4);
+  }
+}
+
+function renderSlow() {
+  if (!st) return;
+  const L = st.latency, V = st.vital_timing, S = st.sync;
+  if (L) {
+    $('#pFps').innerHTML = `프레임 <b>${fmt(L.fps)} fps</b>`;
+    $('#pDrop').innerHTML = `누락 <b>${L.dropped}</b>`; $('#pDrop').className = 'pill' + (L.dropped ? ' bad' : '');
+    $('#lPer').textContent = `${fmt(L.period_ms)} ms / ${fmt(L.cfg_ms, 0)} ms`;
+    $('#lJit').textContent = `${fmt(L.jitter_p50_ms)} / ${fmt(L.jitter_p95_ms)} / ${fmt(L.jitter_max_ms)} ms`;
+    $('#lGap').textContent = `${fmt(L.gap_max_ms, 0)} ms · 누락 ${L.dropped}프레임`;
+    $('#lUart').textContent = `${fmt(L.uart_ms, 2)} ms (${L.bytes_avg} B)`;
+  }
+  $('#lRtt').textContent = rttLast == null ? '-' : `${fmt(rttLast * 1000, 0)} ms (최소 ${fmt(rttBest * 1000, 0)} ms)`;
+  $('#lAge').textContent = ages.length < 5 ? '-' : `${fmt(q(ages, .5) * 1000, 0)} / ${fmt(q(ages, .95) * 1000, 0)} ms`;
+  if (V) {
+    $('#lVsUpd').textContent = `${V.update_measured_s ?? '-'} s / ${V.refresh_s ?? '-'} s (${V.refresh_frames ?? '-'}프레임)`;
+    $('#lVsWin').textContent = `${V.window_s ?? '-'} s (${V.window_frames ?? '-'}프레임)`;
+  }
+  if (S) {
+    if (S.running) { $('#lSync').textContent = `측정 중… ${fmt(S.left_s, 0)}초 남음`; $('#lSyncD').textContent = '좌우로 걸어 주세요'; }
+    else { $('#lSync').textContent = S.lag_ms == null ? '실패' : `${S.lag_ms} ms`; $('#lSync').style.color = S.ok ? 'var(--ok)' : 'var(--watch)';
+           $('#lSyncD').textContent = S.msg + (S.corr != null ? ` · 상관 ${S.corr} · 겹친 구간 ${S.overlap_s}s` : ''); }
+    $('#syncBtn').disabled = !!S.running;
+  }
+  renderRec(st.rec);
+  $('#cStat').textContent = st.status; $('#cDet').textContent = st.detail || '';
+  $('#cCfg').textContent = st.cfg ? (st.cfg_sent ? st.cfg.file + ' (이 서버가 전송)' : '확인 불가 — 서버 시작 전부터 동작 중이던 보드. 새 cfg 를 쓰려면 레이더 전원 재투입') : '-';
+  $('#cCnt').textContent = `${st.frames} · 재연결 ${st.reopens}`;
+  if (st.cfg) { const s = st.cfg.sensor; $('#cPos').textContent = `높이 ${s[0]} m · 좌우 ${s[1]}° · 아래로 ${s[2]}°`;
+    const b = st.cfg.box; if (b) $('#boxInfo').textContent = `추적 영역 x ${b[0]}~${b[1]} m, y ${b[2]}~${b[3]} m`; }
+}
+
+const SC = [
+  ['V0', '빈 공간', 60, '추적 영역(정면 0.5~2m)에 아무도 없게 합니다. 사람 없음일 때 바이탈 값이 어떻게 나오는지(무시해야 할 값) 확인.'],
+  ['V1', '정면 1m 앉아 평상 호흡', 90, '레이더 정면 1m 의자에 앉아 편하게 숨쉽니다. 들숨마다 Space. 끝나기 전 맥박을 30초 세어 입력.'],
+  ['V2', '정면 1.5m 앉아 평상 호흡', 90, 'V1 과 같고 거리만 1.5m. 거리에 따른 차이 확인.'],
+  ['V3', '느린 호흡 6회/분', 90, '들숨 4초·날숨 6초 (10초 주기)로 쉽니다. 들숨마다 Space. 정답 6회/분.'],
+  ['V4', '빠른 호흡 20회/분', 90, '3초 주기로 쉽니다. 들숨마다 Space. 정답 20회/분. 숫자가 바뀌는 데 걸리는 시간도 확인.'],
+  ['V5', '숨 참기', 100, '30초 평상 호흡 → [숨참기 시작] 누르고 15~20초 참기 → [숨참기 끝] → 30초 평상. 호흡 파형·변화량이 언제 떨어지는지.'],
+  ['V6', '바닥에 누워 호흡', 90, '레이더 정면 1.5~2m 바닥(매트)에 천장 보고 눕습니다. 쓰러진 사람의 호흡을 잡을 수 있는지 확인. 들숨마다 Space.'],
+  ['V7', '움직임·말하기', 60, '앉은 채 말하거나 상체를 움직입니다. 움직임이 호흡·심박 값을 얼마나 흔드는지 확인.'],
+  ['V8', '2명 (한 명은 지나가기)', 90, '한 명은 1m에 앉아 호흡, 다른 한 명은 뒤·옆을 지나갑니다. 바이탈이 어느 사람을 따라가는지(사람 번호) 확인.'],
+  ['V9', '낙상 후 누움 연계', 120, '서 있다가 매트로 넘어져(낙상 모사) 60초 이상 누워 숨쉽니다. 넘어지는 순간 [이벤트 표시]. 카메라 낙상·누움 판단과 레이더 호흡을 같이 기록.'],
+];
+let recActive = false;
+SC.forEach(([id, name, sec]) => { const o = document.createElement('option'); o.value = id; o.textContent = `${id} ${name} (${sec}초)`; $('#scSel').appendChild(o); });
+const scOf = id => SC.find(r => r[0] === id);
+function scDesc() { const r = scOf($('#scSel').value); $('#scDesc').textContent = r[3]; }
+$('#scSel').onchange = scDesc; scDesc();
+async function post(url, body) { return (await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body || {})})).json(); }
+const mark = (label, value) => recActive && post('/api/radar/rec/mark', {kind: 'mark', t: now(), label, value});
+$('#recStart').onclick = async () => { taps = []; await post('/api/radar/rec/start', {scenario: $('#scSel').value, subject: $('#subj').value}); $('#recRes').textContent = ''; };
+$('#recStop').onclick = async () => { const r = await post('/api/radar/rec/stop'); showRes(r.summary, true); };
+$('#mHoldS').onclick = () => mark('숨참기 시작');
+$('#mHoldE').onclick = () => mark('숨참기 끝');
+$('#mEvt').onclick = () => mark('이벤트');
+$('#mPulse').onclick = () => { const v = parseFloat($('#pulse').value); if (v > 0) { mark('맥박', v); $('#pulse').value = ''; } };
+function showRes(r, done) {
+  if (!r) return;
+  const pulse = (r.marks || []).filter(m => m.label === '맥박').map(m => m.value);
+  $('#recRes').innerHTML = `${done ? '<b>저장됨</b> ' + r.file + '<br>' : ''}레이더 호흡 중앙값 <b>${r.br_med ?? '-'}</b> (30초 이후 <b>${r.br_med_after30s ?? '-'}</b>) · 내가 센 호흡 <b>${r.tap_br ?? '-'}</b> (탭 ${r.n_taps})<br>` +
+    `레이더 심박 중앙값 <b>${r.hr_med ?? '-'}</b> (30초 이후 <b>${r.hr_med_after30s ?? '-'}</b>) · 맥박 입력 <b>${pulse.length ? pulse.join(', ') : '-'}</b> · 바이탈 갱신 ${r.n_vitals}회` +
+    ((r.marks || []).length ? '<br>표시: ' + r.marks.map(m => `${m.t}s ${m.label}${m.value != null ? ' ' + m.value : ''}`).join(' · ') : '');
+}
+function renderRec(R) {
+  recActive = !!(R && R.active);
+  for (const id of ['#recStop', '#mHoldS', '#mHoldE', '#mEvt', '#mPulse']) $(id).disabled = !recActive;
+  $('#recStart').disabled = recActive; $('#scSel').disabled = recActive;
+  $('#recCard').style.borderColor = recActive ? 'var(--bad)' : '';
+  if (recActive) {
+    const target = (scOf(R.scenario) || [0, 0, 90])[2];
+    $('#recTime').innerHTML = `<b style="color:${R.dur_s >= target ? 'var(--ok)' : 'var(--bad)'}">● ${R.scenario} ${Math.floor(R.dur_s)} / ${target}초${R.dur_s >= target ? ' — 종료해도 됨' : ''}</b>`;
+    showRes(R, false);
+  } else $('#recTime').textContent = '';
+}
+
+function addTap() { if (recActive) post('/api/radar/rec/mark', {kind: 'tap', t: now()}); taps.push(now()); taps = taps.filter(t => t > now() - 60); updTap(); }
+function updTap() {
+  const r = taps.filter(t => t > now() - 30), iv = [];
+  for (let i = 1; i < r.length; i++) iv.push(r[i] - r[i - 1]);
+  const m = med(iv);
+  $('#tapInfo').textContent = r.length < 3 ? `탭 ${r.length}회 (3회 이상 누르면 호흡수 계산)` :
+    `내가 센 호흡수 ${fmt(60 / m)} 회/분 · 레이더 ${fmt(vitals && vitals.br)}`;
+}
+$('#tapBtn').onclick = addTap;
+$('#tapClear').onclick = () => { taps = []; updTap(); };
+addEventListener('keydown', e => { if (e.code === 'Space' && !e.repeat && !['INPUT', 'SELECT'].includes(document.activeElement.tagName)) { e.preventDefault(); addTap(); } });
+$('#syncBtn').onclick = async () => {
+  await fetch('/api/radar/sync', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({sec: 20})});
+  st = await (await fetch('/api/radar/state', {cache: 'no-store'})).json(); renderSlow();
+};
+
+function connect() {
+  const es = new EventSource('/api/radar/stream');
+  es.onmessage = e => { try { onMsg(JSON.parse(e.data)); } catch (err) {} };
+  es.onerror = () => { es.close(); setTimeout(connect, 2000); };
+}
+
+function loop() {
+  drawWave($('#cvBreath'), 1, '#4fd1c5', true); drawWave($('#cvHeart'), 2, '#ff6b8a', false); drawTrend(); drawTop();
+  if (vitals) $('#vsAge').textContent = `마지막 갱신 ${fmt(now() - vitals.t, 1)}초 전`;
+  requestAnimationFrame(loop);
+}
+setInterval(async () => { try { const s = await (await fetch('/api/radar/state', {cache: 'no-store'})).json(); st = s; cfg = s.cfg; renderSlow(); renderVitals(); } catch (e) {} }, 1000);
+setInterval(ping, 3000);
+setInterval(updTap, 1000);
+ping().then(loadState).then(() => { connect(); renderVitals(); loop(); });
+</script>
+</body>
+</html>

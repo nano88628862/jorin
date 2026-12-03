@@ -28,6 +28,7 @@ import fall_detector, fall_detector_v1, live_test, events   # 개선 판단 v2 +
 import scenario_player   # R1~R5 기존 촬영 데이터 재생 + 녹화본 다시 검출
 import scenario_rec      # S1~S10 1분 단계 시나리오 녹화 (원본 영상·관절·판단 저장)
 import queue
+import radar as radar_mod   # 2026-12-03: IWR6843ISK Vital Signs + People Tracking 수신
 
 _HERE0 = os.path.dirname(os.path.abspath(__file__))
 FALL_CFG = os.path.join(_HERE0, "cfg", "fall_params.json")
@@ -64,6 +65,8 @@ ap.add_argument("--host", default="127.0.0.1")
 ap.add_argument("--port", type=int, default=8080)
 ap.add_argument("--quality", type=int, default=55, help="미리보기 JPEG 품질")
 ap.add_argument("--stream-fps", type=float, default=8, help="미리보기 전송 FPS 상한 (판단·녹화는 매 프레임)")
+ap.add_argument("--radar", default="on", choices=["on", "off"], help="레이더 수신 (기본 on)")
+ap.add_argument("--radar-cfg", default=radar_mod.DEFAULT_CFG, help="레이더가 멈춰 있을 때 보낼 cfg")
 ap.add_argument("--stream-width", type=int, default=480, help="미리보기 가로 크기, 0이면 원본")
 a = ap.parse_args()
 
@@ -227,6 +230,8 @@ class Detector:
                     self.prev_hip = None
             else:
                 self.prev_hip = None
+            if rad:
+                rad.on_cam(cap_ts, hip[0] if hip else None)   # 카메라↔레이더 시간차 측정용
             label = self.smooth(raw)
             self.state = {"label": label, "raw": raw, "why": why, "persons": len(persons), "framing": fr or None,
                           "hip_vn": hip_vn,
@@ -551,13 +556,34 @@ class H(BaseHTTPRequestHandler):
                     self._send(200, "image/jpeg", fp.read())
             else:
                 self._send(404, "text/plain", b"no snapshot\n")
+        elif p == "/radar":
+            self._page("radar.html")
+        elif p == "/api/radar/state":
+            self._json(rad.state() if rad else {"status": "꺼짐(--radar off)"})
+        elif p == "/api/radar/ping":
+            self._json({"t": time.time()})
+        elif p == "/api/radar/stream":   # 레이더 프레임마다(약 11Hz) 1건
+            if not rad:
+                return self._json({"ok": False, "msg": "radar off"}, 404)
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            last = rad.seq
+            try:
+                while True:
+                    last = rad.wait(last, timeout=2.0)   # 2초간 새 프레임이 없어도 상태를 보냄(끊김 표시용)
+                    self.wfile.write(("data: " + json.dumps(rad.frame_msg(), ensure_ascii=False) + "\n\n").encode())
+                    self.wfile.flush()
+            except (BrokenPipeError, ConnectionResetError, OSError):
+                pass
         elif p == "/api/test/history":
             self._json({"rows": live_test.history(int(q.get("n", "30")))})
         elif p == "/state":
             self._json({"fps": round(det.fps, 1), "infer_ms": round(det.infer_ms), "cam_ok": time.time() - g.last_ok < 2,
                         "cam_fps": round(g.fps, 1), "cam_reconnects": g.reconnects,
                         "model": {"path": model_path, "engine": model_path.endswith(".engine"), "tried": model_tried},
-                        "radar": RADAR, "pred": det.state, "labels": dict(posture.LABEL_KO, **scenarios.POSTURES),
+                        "radar": radar_summary(), "pred": det.state, "labels": dict(posture.LABEL_KO, **scenarios.POSTURES),
                         "session": sess.snapshot(), "fall": det.fall_out, "fall_params": det.fall.p,
                         "fall_v1": det.fall_v1_out, "fall_version": fall_detector.VERSION + (
                             " + " + det.rf_active.get("version", "RF") if det.rf_model else " (RF 미사용)"),
@@ -569,7 +595,8 @@ class H(BaseHTTPRequestHandler):
             self._send(200 if alive else 503, "text/plain",
                        f"{'ok' if alive else 'stale'} mode=detect fps={det.fps:.1f} persons={det.state['persons']} "
                        f"posture={det.state['label']} rec={'on' if sess.active else 'off'} "
-                       f"model={os.path.basename(model_path)} fall={det.fall_out.get('state')}\n".encode())
+                       f"model={os.path.basename(model_path)} fall={det.fall_out.get('state')} "
+                       f"{rad.health() if rad else 'radar=disabled'}\n".encode())
         elif p == "/api/catalog":
             self._json({"catalog": scenarios.catalog(), "categories": scenarios.CATEGORIES, "views": collect.VIEWS,
                         "splits": collect.SPLITS, "postures": scenarios.POSTURES, "targets": collect.load_targets()})
@@ -623,7 +650,7 @@ class H(BaseHTTPRequestHandler):
         if p == "/api/start":
             meta = {"model": model_path, "model_tried": model_tried, "imgsz": a.imgsz, "conf": a.conf,
                     "thresholds": posture.T, "camera": {"dev": a.dev, "size": "640x480", "fps_measured": round(g.fps, 2)},
-                    "radar": RADAR}
+                    "radar": radar_summary()}
             self._json(sess.start(str(body.get("subject", "")), str(body.get("note", ""))[:500], body.get("rounds", 1),
                                   meta, plan=str(body.get("plan", "basic")), ids=body.get("ids") or None,
                                   view=str(body.get("view", "정면")), split=str(body.get("split", "dev")),
@@ -705,6 +732,17 @@ class H(BaseHTTPRequestHandler):
             self._json(ev.received(p.split("/")[3], body.get("by", "control-center")))
         elif p.startswith("/api/events/") and p.endswith("/action"):
             self._json(ev.action(p.split("/")[3], str(body.get("action", "")), body.get("by", "관리자"), body.get("note", "")))
+        elif p in ("/api/radar/rec/start", "/api/radar/rec/stop", "/api/radar/rec/mark") and not rad:
+            self._json({"ok": False, "msg": "radar off"}, 404)
+        elif p == "/api/radar/rec/start":
+            self._json(rad.rec_start(str(body.get("scenario", "V"))[:20], str(body.get("subject", ""))[:30],
+                                     str(body.get("note", ""))[:300]))
+        elif p == "/api/radar/rec/stop":
+            self._json({"ok": True, "summary": rad.rec_stop()})
+        elif p == "/api/radar/rec/mark":
+            self._json(rad.rec_mark(str(body.get("kind", "mark")), body.get("t"), body.get("value"), body.get("label", "")))
+        elif p == "/api/radar/sync":
+            self._json(rad.sync_start(body.get("sec", 20)) if rad else {"ok": False, "msg": "radar off"})
         elif p == "/api/test/mark":
             self._json(lt.mark_contact())
         elif p == "/api/test/stop":
@@ -715,10 +753,13 @@ class H(BaseHTTPRequestHandler):
             self._json({"ok": False, "msg": "not found"}, 404)
 
 
-# 레이더: 수신·저장이 검증되지 않았으므로 기록하지 않는다 (연결 여부만 표시)
-_ports = sorted(glob.glob("/dev/ttyUSB*") + glob.glob("/dev/ttyACM*"))
-RADAR = {"recorded": False, "ports": _ports,
-         "status": "미연결" if not _ports else "연결됨(수집 미구현·미검증, 기록 안 함)"}
+# 레이더 (2026-12-03): 실시간 수신·화면(/radar) 표시. 수집 세션 저장은 아직 안 함(recorded=False).
+rad = radar_mod.Radar(cfg=a.radar_cfg) if a.radar == "on" else None
+
+
+def radar_summary():
+    return rad.summary() if rad else {"status": "꺼짐(--radar off)", "recorded": False}
+
 
 try:
     srv = ThreadingHTTPServer((a.host, a.port), H)
@@ -739,6 +780,10 @@ def _on_cam_frame(f, seq, ts):   # 카메라 프레임: 데이터 수집 세션 
     srec.on_frame(f, seq, ts)
 g = Grabber(on_frame=_on_cam_frame)
 det = Detector(g, sess, model, model_path)
+if rad:   # 레이더 테스트 기록에 카메라 판단 상태를 같이 남김
+    rad.extra_fn = lambda: {"persons": det.state.get("persons"), "posture": det.state.get("label"),
+                            "fall": det.fall_out.get("state"), "lie_s": det.fall_out.get("lie_s"),
+                            "cam_ok": time.time() - g.last_ok < 2}
 print(f"detect+collect mode: {model_path} on http://{a.host}:{a.port}/", flush=True)
 try:
     srv.serve_forever()

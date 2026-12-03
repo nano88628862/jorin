@@ -71,3 +71,14 @@
 - 회귀 시험: `nice -n 10 .venv/bin/python analysis/eval_v22.py` (개발 데이터 + live_runs 녹화본 다시 검출)
 - 녹화 시나리오: S1~S14 + S5b·S7b (`live_runs/run_scenario.py`), GUI `/live` 시나리오 탭. 수집 항목 26개(주저앉은 뒤 쓰러짐 2개 추가).
 - 카메라를 옮겼으면(현재 실험실) `/live` 설정 탭에서 바닥 영역을 지정해야 바닥/침대 구분이 된다.
+
+## 레이더 (2026-12-03 추가)
+- 장치: IWR6843ISK (CP2105) `/dev/ttyUSB0`=CLI 115200, `/dev/ttyUSB1`=데이터 921600. 펌웨어 = TI **Vital Signs with People Tracking** (SDK 3.5).
+- cfg: `cfg/vital_signs_ISK_2m.cfg` (TI Radar Toolbox 4.30 원본, 추적 영역 정면 0.5~2m). **`cfg/iwr6843isk_3dpt.cfg` 를 보내면 보드가 멈춘다** (이 펌웨어 전용 cfg 아님).
+- 수신: `radar.py` 가 `pose_stream.py` 안에서 돈다(`--radar off` 로 끔). 보드가 이미 프레임을 보내면 cfg 를 다시 보내지 않는다(실행 중 sensorStop → 멈춤). 멈춰 있으면 cfg 자동 전송.
+  CLI 무응답이면 레이더 5V 전원을 뺐다 꽂는다. 포트는 한 프로세스만 → 서버가 켜져 있으면 `radar_test.py`·`radar.py` 단독 실행 금지.
+- 화면: `http://localhost:8080/radar` (호흡·심박 값/파형, 들숨 탭 비교, 점구름·트랙, 지연 측정, 카메라↔레이더 시간차 측정).
+  API: GET `/api/radar/state`, `/api/radar/stream`(SSE, 약 11Hz), `/api/radar/ping` · POST `/api/radar/sync {"sec":20}`. `/health` 에 `radar=ok rfps= br= hr=`.
+- TLV 1040(136B '<2H33f') = id, rangeBin, breathDeviation, heartRate, breathRate, heartWave[15], breathWave[15] — TI 시각화 도구 배치로 추정, 실측 확인 중.
+  바이탈 갱신은 실측 16프레임(1.44초)마다, 계산 창 300프레임(27초).
+- 수집 세션(`recordings/`)에는 아직 레이더를 저장하지 않는다(`radar.recorded=false`).
