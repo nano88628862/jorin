@@ -151,6 +151,7 @@ class VitalWatch:
                  breath_dev_med=r(getattr(self, "med", None)) if st not in ("IDLE",) else None,
                  baseline=r(self.base), threshold=r(getattr(self, "thr", None)) if self.base_done else None,
                  low_s=r(now - self.low_since, 1) if self.low_since else 0.0, alerted=self.alerted,
+                 emergency=bool(self.alerted and st != "IDLE"),   # 낙상 사건 중 호흡 약함 경고가 한 번이라도 났으면 사건이 끝날 때까지 응급상황
                  alert_after_s=r(self.alert_t - self.t0, 1) if self.alert_t and self.t0 else None,
                  br_raw=r(last[2], 1) if last and last[2] is not None else None,
                  hr_raw=r(last[3], 1) if last and last[3] is not None else None,

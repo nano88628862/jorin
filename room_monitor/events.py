@@ -21,6 +21,7 @@ CFG = os.path.join(HERE, "cfg", "control_center.json")
 KIND_KO = {"FALL": "낙상 의심", "LONG_LIE": "장시간 바닥 누움 확인 필요", "TEST": "시험 이벤트"}
 QUIET = ("lie_time", "vital_time")   # 값만 바뀐 갱신: 화면(SSE)에는 보내고 webhook 은 보내지 않음
 # 단계: 1 = 사건 발생, 2 = 미확인 경고 단계 상향(누움 30초), 3 = 낙상 후 호흡 약함 의심(레이더, vital_watch.py)
+#       3단계가 되면 emergency=true, headline="응급상황 발생 …", kind_ko="응급상황 (…)" 로 바꿔 관제센터 화면에 그대로 보이게 한다
 ADMIN_KO = {"new": "미확인", "acknowledged": "확인함", "responding": "대응 중", "resolved": "처리 완료", "false_alarm": "오경고 처리"}
 RETRY = [2, 5, 10, 30, 60]
 DEFAULT_CFG = {"camera_id": "room1-cam1", "camera_name": "1인실 카메라", "webhook_url": "", "control_center_url": ""}
@@ -163,6 +164,8 @@ class EventManager:
             ev["vital"] = dict({k: vs.get(k) for k in keep}, updated=time.strftime("%F %T"))
             st = vs["status"]
             if st == "WEAK" and not ev.get("vital_alert"):
+                ev.update(emergency=True, headline="응급상황 발생 — 낙상 후 호흡 약함 의심 (즉시 확인 필요)",
+                          kind_ko_orig=ev.get("kind_ko"), kind_ko="응급상황 (" + str(ev.get("kind_ko")) + " + 호흡 약함 의심)")
                 ev.update(vital_alert=True, vital_alert_at=time.strftime("%F %T"), stage=max(ev["stage"], 3),
                           stage_reason="낙상 후 호흡 약함 의심 (레이더) — " + vs.get("reason", ""), escalated=time.strftime("%F %T"))
                 self._publish(ev, "vital_alert")
