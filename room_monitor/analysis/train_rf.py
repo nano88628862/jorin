@@ -161,6 +161,8 @@ def main():
     ap.add_argument("--apply", action="store_true")
     ap.add_argument("--no-apply", action="store_true")
     ap.add_argument("--no-live", action="store_true", help="시나리오 녹화(live_runs/)는 빼고 데이터 수집 세션만 사용")
+    ap.add_argument("--modes", default="v2,rescue,filter,both",
+                    help="고를 결합 방식 (쉼표). 예: v2,filter = RF 는 급하강 낙상 후보를 거르는 데만 사용 (RF 단독 낙상 판단 없음)")
     a = ap.parse_args()
     t0 = time.time()
     takes, excluded, sessions = collect(a)
@@ -223,6 +225,8 @@ def main():
         combos.append(("filter", dict(theta_f=tf)))
     for th, dw, rv, tf in itertools.product(COMBO["theta"], COMBO["dwell"], COMBO["rv"], COMBO["theta_f"]):
         combos.append(("both", dict(theta=th, dwell=dw, rv=rv, theta_f=tf)))
+    allow = set(a.modes.split(","))
+    combos = [c for c in combos if c[0] in allow or c[0] == "v2"]
     table = [[take_eval(R[i], takes[i]["fall"], V[i], mode, p) for i in range(len(takes))] for mode, p in combos]
     met = lambda ci, idx: metrics([takes[i] for i in idx], [table[ci][i] for i in idx])
     allidx = list(range(len(takes)))

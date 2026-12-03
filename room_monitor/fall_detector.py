@@ -30,7 +30,7 @@ try:
 except Exception:   # RF 모듈이 없어도 v2 상태 머신은 동작
     fall_rf = None
 
-VERSION = "v2.4"  # v2.4: 장시간 누움 + 레이더 호흡 정상 30초 → 경고 해제(LIE_OK) / v2.3: 누움 경로를 '가만히 누운 시간' 기준으로 (뒤척이면 경고 안 함, 10분 체류는 확인) / v2.2: 연속 하강
+VERSION = "v2.5"  # v2.5: 상체 세운 앉은 자세 10초 → 정상 복귀 / v2.4: 장시간 누움 + 레이더 호흡 정상 30초 → 경고 해제(LIE_OK) / v2.3: 누움 경로를 '가만히 누운 시간' 기준으로 (뒤척이면 경고 안 함, 10분 체류는 확인) / v2.2: 연속 하강
 _V22 = "v2.2"  # v2.2: 연속 하강 조건(정상 눕기 오경고 감소) + 위치 미확인 누움 측정 / v2.1: 복귀 판정 개선
 _OLD_VERSION = "v2.1"  # v2.1: 정상 복귀 판정에서 골반 높이 기준 서기 인정 (낙상 판단 조건은 v2.0 과 같음)
 DEFAULTS = dict(
@@ -53,6 +53,9 @@ DEFAULTS = dict(
     # 경고 해제(LIE_OK). 사건은 열어 둔 채라 레이더 호흡 감시는 계속되고, 호흡 약함·레이더 대상 없음이 되면 경고로 되돌린다.
     # 급하강 낙상 의심(FALL)은 해제하지 않는다. vital_status 를 넣어 주지 않으면(재생·학습) v2.3 과 같다.
     vital_clear=True, vital_clear_s=30.0,
+    # v2.5 (2026-12-03 밤): 앉은 자세 복귀 — 상체를 세우고(몸통 기울기 < sit_torso°) 누운 모양이 아닌 상태가 sit_recover_s 초 이어지면
+    # 바닥·의자 어디서든 '정상 복귀(앉은 자세)'. 서기 복귀(recover 초)보다 길게 잡아 주저앉은 뒤 잠깐 상체를 든 것만으로 풀리지 않게 함.
+    sit_recover=True, sit_recover_s=10.0, sit_torso=35.0,
 )
 STATES = {
     "INIT": "기준 자세 대기", "NORMAL": "정상 활동", "CHANGE": "자세 변화 감지", "DESCENT": "급하강 감지",
@@ -136,6 +139,7 @@ class FallDetector:
         self.prev_k, self.mwin, self.last_act_t, self.n_act = None, [0.0, 0.0], None, 0
         self.lie_off_t = None
         self.upright_s = 0.0
+        self.sit_s = 0.0              # v2.5 상체 세운 앉은 자세 지속 시간
         self.last_t = None            # 직전 '판단 가능' 프레임 시각
         self.last_seen = None         # 직전 관절 프레임 시각 (사람·관절 끊김 처리)
         self.missing_since = None
@@ -152,7 +156,7 @@ class FallDetector:
         self.hist.clear()
         self.last_descent, self.peak_v = None, 0.0
         self.in_low, self.low_start, self.low_s = False, None, 0.0
-        self.lie_s, self.lie_off_t, self.upright_s = 0.0, None, 0.0
+        self.lie_s, self.lie_off_t, self.upright_s, self.sit_s = 0.0, None, 0.0, 0.0
         self.still_s, self.prev_k, self.mwin, self.n_act = 0.0, None, [0.0, 0.0], 0
         self.last_t, self.missing_since, self.change_until = None, None, 0.0
         if self.win:
@@ -324,6 +328,8 @@ class FallDetector:
         upright = (not self.in_low and (torso is None or torso < 30)
                    and (posture_label == "STAND" or (hip_drop is not None and hip_drop < 0.3 and posture_label in ("SIT", "STAND"))))
         self.upright_s = (self.upright_s + (dt if counted else 0.0)) if upright else 0.0
+        seated = torso is not None and torso < p["sit_torso"] and not lying_like
+        self.sit_s = (self.sit_s + (dt if counted else 0.0)) if seated else 0.0
         recent_act = self.last_act_t is not None and t - self.last_act_t <= 10.0
         out.update(low_s=round(self.low_s, 2), lie_s=round(self.lie_s, 2), still_s=round(self.still_s, 2),
                    activity=dict(recent=recent_act, events=self.n_act, since_s=None if self.last_act_t is None else round(t - self.last_act_t, 1)))
@@ -366,9 +372,11 @@ class FallDetector:
                     self.rf_pos_since = None
             crit["rf"] = dict(ok=bool(fallish), txt=f"RF 창 판단: {out['rf']['label']} (결합 {cb.get('mode')}, 확률 아님)")
         # ---------------- 사건·상태
-        if self._active() and self.upright_s >= p["recover"]:
-            self.incident.update(recovered=True, recovered_t=t)
-            self._set("RECOVERED", t, f"서기 자세 {self.upright_s:.1f}초 유지 → 정상 자세 복귀 (사건 기록은 유지, 처리 완료는 관제센터)")
+        sit_ok = p["sit_recover"] and self.sit_s >= p["sit_recover_s"]
+        if self._active() and (self.upright_s >= p["recover"] or sit_ok):
+            self.incident.update(recovered=True, recovered_t=t, recovered_by="stand" if self.upright_s >= p["recover"] else "sit")
+            self._set("RECOVERED", t, (f"서기 자세 {self.upright_s:.1f}초 유지" if self.upright_s >= p["recover"] else
+                                       f"상체를 세운 앉은 자세 {self.sit_s:.0f}초 유지") + " → 정상 자세 복귀 (사건 기록은 유지, 처리 완료는 관제센터)")
             self.last_descent, self.lie_s, self.still_s, self.n_act = None, 0.0, 0.0, 0
             return self._finish(out)
         crit["continuous"] = dict(ok=bool(cont_ok), val=None if gap is None else round(gap, 2), thr=p["cont_gap"],

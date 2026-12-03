@@ -1,6 +1,6 @@
 {
  "model": "models/fall_rf_20261203_2041.json",
- "enabled": true,
+ "enabled": false,
  "version": "rf-20261203_2041",
  "combine": {
   "mode": "both",
@@ -9,7 +9,7 @@
   "rv": 0.0,
   "theta_f": 0.5
  },
- "updated": "2026-12-03 20:41:09",
- "reason": "교차검증에서 v2 보다 F1 향상·오경고율 유지·기존 데이터 검출률 유지",
+ "updated": "2026-12-03 20:57:03",
+ "reason": "사용자 요청: RF 구조 모드가 급하강 없이 누운 자세만으로 낙상 의심을 냄 → RF 끔, v2 만 사용 (모델 파일은 보존)",
  "previous": "models/fall_rf_20261203_2010.json"
 }
