@@ -1,0 +1,11 @@
+{
+ "schema": 2,
+ "subject": "",
+ "note": "",
+ "scenario": "V9",
+ "started": "2026-12-03 15:30:20",
+ "plan": "scenario",
+ "split": "dev",
+ "view": "정면",
+ "kind": "live_recording"
+}
