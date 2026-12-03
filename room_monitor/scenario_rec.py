@@ -97,13 +97,13 @@ class Recorder:
         time.sleep(0.3)
         return self.start(sid, subj, note)
 
-    def sequence(self, ids, subject="", note="", gap=10.0):
+    def sequence(self, ids, subject="", note="", gap=10.0, window=True):
         ids = [i for i in ids if i in RS.SCENARIOS]
         if not ids:
             return {"ok": False, "msg": "목록 비어 있음"}
-        r = self.start(ids[0], subject, note)
+        r = self.start(ids[0], subject, note, window=window)
         if r["ok"]:
-            self.seq_ids = dict(ids=ids, done=[], subject=subject, note=note, gap=gap)
+            self.seq_ids = dict(ids=ids, done=[], subject=subject, note=note, gap=gap, window=window)
             self.queue = ids[1:]
         return r
 
@@ -224,7 +224,8 @@ class Recorder:
         if self.queue and c["stop_reason"] is None:
             nxt = self.queue.pop(0)
             time.sleep(self.seq_ids.get("gap", 10.0) if self.seq_ids else 10.0)
-            self.start(nxt, self.seq_ids["subject"] if self.seq_ids else "", self.seq_ids["note"] if self.seq_ids else "")
+            self.start(nxt, self.seq_ids["subject"] if self.seq_ids else "", self.seq_ids["note"] if self.seq_ids else "",
+                       window=self.seq_ids.get("window", True) if self.seq_ids else True)
 
     # ------------------------------------------------------------------ 화면용
     def snapshot(self):

@@ -691,7 +691,8 @@ class H(BaseHTTPRequestHandler):
         elif p == "/api/rec/start":
             if sess.active:
                 return self._json({"ok": False, "msg": "데이터 수집 촬영 중에는 시나리오 녹화를 시작할 수 없습니다"})
-            self._json(srec.start(str(body.get("id", "")), body.get("subject", ""), body.get("note", "")))
+            self._json(srec.start(str(body.get("id", "")), body.get("subject", ""), body.get("note", ""),
+                                  window=bool(body.get("window", True))))
         elif p == "/api/rec/stop":
             self._json(srec.stop())
         elif p == "/api/rec/pause":
@@ -701,8 +702,8 @@ class H(BaseHTTPRequestHandler):
         elif p == "/api/rec/sequence":
             if sess.active:
                 return self._json({"ok": False, "msg": "데이터 수집 촬영 중에는 시나리오 녹화를 시작할 수 없습니다"})
-            self._json(srec.sequence([str(x) for x in body.get("ids", [])][:10], body.get("subject", ""), body.get("note", ""),
-                                     float(body.get("gap", 10))))
+            self._json(srec.sequence([str(x) for x in body.get("ids", [])][:60], body.get("subject", ""), body.get("note", ""),
+                                     float(body.get("gap", 10)), window=bool(body.get("window", True))))
         elif p == "/api/scenario/start":
             if sess.active and str(body.get("id", "")) in ("S1", "S2", "S3", "S4", "S5"):
                 return self._json({"ok": False, "msg": "데이터 수집 촬영 중에는 사람 수행 시나리오를 시작할 수 없습니다"})
