@@ -29,6 +29,8 @@ COMBO = dict(theta=[0.5, 0.6, 0.7, 0.8], dwell=[1.0, 2.0, 3.0], rv=[0.0, 0.5], t
 def person_of(s, groups):
     m = s["meta"] or {}
     if m.get("subject") == "P01":
+        if s["name"] not in groups and s["name"].startswith("collect_20261203"):
+            return "P01_1203"   # 2026-12-03 P01 세션은 한 사람으로 가정 (12-02 외형 그룹과 별개, 사용자 확인 전 가정)
         return groups.get(s["name"])
     return m.get("subject")
 
