@@ -1,0 +1,245 @@
+{
+ "schema": 2,
+ "scenario": "S8",
+ "name": "정상 행동 오탐 검증 (줍기·신발끈·바닥 앉기·플랭크)",
+ "kind": "live_recording",
+ "subject": "",
+ "note": "",
+ "started": "2026-12-03 11:31:56",
+ "finished": "2026-12-03 11:33:01",
+ "planned_s": 60,
+ "duration_s": 60.0,
+ "stopped_early": false,
+ "stop_reason": null,
+ "auto_pass": true,
+ "checks": [
+  {
+   "kind": "no_fall",
+   "window": [
+    0,
+    62
+   ],
+   "expect": "60초 동안 '낙상 의심' 없음 (개발 데이터 오경고: 줍기 0/4, 신발끈 0/5, 바닥 앉기 1/5, 플랭크 0/4)",
+   "ok": true,
+   "detail": "경고 없음"
+  }
+ ],
+ "state_sequence": [
+  [
+   0.03,
+   "NORMAL"
+  ],
+  [
+   8.8,
+   "CHANGE"
+  ],
+  [
+   10.03,
+   "NORMAL"
+  ],
+  [
+   10.86,
+   "CHANGE"
+  ],
+  [
+   12.86,
+   "NORMAL"
+  ],
+  [
+   15.89,
+   "CHANGE"
+  ],
+  [
+   17.6,
+   "DESCENT"
+  ],
+  [
+   18.02,
+   "CHANGE"
+  ],
+  [
+   18.13,
+   "DESCENT"
+  ],
+  [
+   18.46,
+   "NORMAL"
+  ],
+  [
+   18.67,
+   "DESCENT"
+  ],
+  [
+   18.79,
+   "NORMAL"
+  ],
+  [
+   19.5,
+   "DESCENT"
+  ],
+  [
+   19.66,
+   "NORMAL"
+  ],
+  [
+   19.77,
+   "DESCENT"
+  ],
+  [
+   19.89,
+   "NORMAL"
+  ],
+  [
+   21.23,
+   "CHANGE"
+  ],
+  [
+   24.2,
+   "NORMAL"
+  ],
+  [
+   24.46,
+   "CHANGE"
+  ],
+  [
+   27.69,
+   "NORMAL"
+  ],
+  [
+   33.92,
+   "CHANGE"
+  ],
+  [
+   35.45,
+   "NORMAL"
+  ],
+  [
+   37.73,
+   "CHANGE"
+  ],
+  [
+   38.15,
+   "NORMAL"
+  ],
+  [
+   38.26,
+   "CHANGE"
+  ],
+  [
+   38.78,
+   "NORMAL"
+  ],
+  [
+   38.89,
+   "CHANGE"
+  ],
+  [
+   39.99,
+   "NORMAL"
+  ],
+  [
+   43.96,
+   "CHANGE"
+  ],
+  [
+   47.49,
+   "NORMAL"
+  ],
+  [
+   49.42,
+   "LIE_WATCH"
+  ],
+  [
+   55.35,
+   "CHANGE"
+  ],
+  [
+   56.35,
+   "NORMAL"
+  ]
+ ],
+ "first_fall_s": null,
+ "max_lie_s": 7.86,
+ "max_persons": 1,
+ "events": [],
+ "algo_v2": "v2.0",
+ "params_v2": {
+  "kp_thr": 0.5,
+  "v_fall": 0.8,
+  "low_drop": 1.0,
+  "low_hyst": 0.0,
+  "alt_hip": 0.4,
+  "alt_head": 1.2,
+  "alt_box": 0.45,
+  "dwell": 3.0,
+  "window": 3.0,
+  "lie_watch": 3.0,
+  "lie_long": 10.0,
+  "lie_escalate": 30.0,
+  "lie_torso": 60.0,
+  "lie_box": 0.45,
+  "lie_drop": 0.6,
+  "alert_unknown_location": true,
+  "recover": 2.0,
+  "unknown_after": 1.0,
+  "gap_max": 0.5,
+  "grace": 5.0,
+  "ref_max_age": 120.0,
+  "change_v": 0.5
+ },
+ "floor_roi": null,
+ "steps": [
+  [
+   0,
+   6,
+   "서 있기 (기준 자세)"
+  ],
+  [
+   6,
+   14,
+   "허리를 숙여 바닥의 펜을 줍고 다시 서기 (2번)"
+  ],
+  [
+   14,
+   24,
+   "쪼그려 앉아 신발끈 묶기"
+  ],
+  [
+   24,
+   30,
+   "일어나서 서 있기"
+  ],
+  [
+   30,
+   40,
+   "한 손을 짚고 천천히 바닥(매트)에 앉아 있기"
+  ],
+  [
+   40,
+   52,
+   "엎드려 팔굽혀펴기 또는 플랭크 자세 유지"
+  ],
+  [
+   52,
+   60,
+   "일어나서 서 있기"
+  ]
+ ],
+ "expect": [
+  [
+   "no_fall",
+   0,
+   62,
+   "60초 동안 '낙상 의심' 없음 (개발 데이터 오경고: 줍기 0/4, 신발끈 0/5, 바닥 앉기 1/5, 플랭크 0/4)"
+  ]
+ ],
+ "video": {
+  "file": "raw.mp4",
+  "frames": 1881,
+  "container_fps": 30.07,
+  "measured_fps": 28.902,
+  "real_seconds": 65.05
+ },
+ "keypoint_rows": 1743,
+ "note2": "자동 판정은 단계 시간표 구간과 실제 판단 상태 비교. 수행자가 안내와 다르게 움직였다면 raw.mp4 를 보고 판단"
+}
