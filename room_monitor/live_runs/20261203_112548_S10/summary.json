@@ -1,0 +1,215 @@
+{
+ "schema": 2,
+ "scenario": "S10",
+ "name": "장시간 바닥 누움 → 관제 확인 → 정상 복귀",
+ "kind": "live_recording",
+ "subject": "",
+ "note": "",
+ "started": "2026-12-03 11:25:48",
+ "finished": "2026-12-03 11:26:53",
+ "planned_s": 60,
+ "duration_s": 60.0,
+ "stopped_early": false,
+ "stop_reason": null,
+ "auto_pass": false,
+ "checks": [
+  {
+   "kind": "no_fall",
+   "window": [
+    0,
+    62
+   ],
+   "expect": "천천히 누우므로 '낙상 의심'은 없어야 함",
+   "ok": true,
+   "detail": "경고 없음"
+  },
+  {
+   "kind": "state:LONG_LIE",
+   "window": [
+    18,
+    34
+   ],
+   "expect": "바닥 누움 10초 → '장시간 누움 확인 필요' + 관제 이벤트",
+   "ok": true,
+   "detail": "28.8초에 'LONG_LIE'"
+  },
+  {
+   "kind": "state:ESCALATED",
+   "window": [
+    38,
+    54
+   ],
+   "expect": "바닥 누움 30초 → '미확인 경고 단계 상향'",
+   "ok": true,
+   "detail": "48.9초에 'ESCALATED'"
+  },
+  {
+   "kind": "state:RECOVERED",
+   "window": [
+    50,
+    62
+   ],
+   "expect": "일어나 2초 서 있으면 '정상 자세 복귀' (사건 기록은 유지)",
+   "ok": false,
+   "detail": "구간 안에 'RECOVERED' 없음"
+  }
+ ],
+ "state_sequence": [
+  [
+   0.0,
+   "NORMAL"
+  ],
+  [
+   11.07,
+   "CHANGE"
+  ],
+  [
+   14.7,
+   "LIE_WATCH"
+  ],
+  [
+   17.11,
+   "CHANGE"
+  ],
+  [
+   17.83,
+   "NORMAL"
+  ],
+  [
+   19.3,
+   "CHANGE"
+  ],
+  [
+   19.77,
+   "NORMAL"
+  ],
+  [
+   21.83,
+   "LIE_WATCH"
+  ],
+  [
+   28.8,
+   "LONG_LIE"
+  ],
+  [
+   48.86,
+   "ESCALATED"
+  ]
+ ],
+ "first_fall_s": null,
+ "max_lie_s": 34.06,
+ "max_persons": 1,
+ "events": [
+  {
+   "id": "EVT-20261203-112622-78d4",
+   "kind": "LONG_LIE",
+   "stage": 2,
+   "recovered": false,
+   "admin": "new",
+   "delivery": {
+    "pull": {
+     "status": "waiting",
+     "received_at": null,
+     "received_ts": null,
+     "by": null
+    },
+    "push": {
+     "status": "disabled",
+     "attempts": 0,
+     "last_error": null,
+     "delivered_at": null,
+     "delivered_ts": null,
+     "next_try": 1796264782.27294
+    }
+   }
+  }
+ ],
+ "algo_v2": "v2.0",
+ "params_v2": {
+  "kp_thr": 0.5,
+  "v_fall": 0.8,
+  "low_drop": 1.0,
+  "low_hyst": 0.0,
+  "alt_hip": 0.4,
+  "alt_head": 1.2,
+  "alt_box": 0.45,
+  "dwell": 3.0,
+  "window": 3.0,
+  "lie_watch": 3.0,
+  "lie_long": 10.0,
+  "lie_escalate": 30.0,
+  "lie_torso": 60.0,
+  "lie_box": 0.45,
+  "lie_drop": 0.6,
+  "alert_unknown_location": true,
+  "recover": 2.0,
+  "unknown_after": 1.0,
+  "gap_max": 0.5,
+  "grace": 5.0,
+  "ref_max_age": 120.0,
+  "change_v": 0.5
+ },
+ "floor_roi": null,
+ "steps": [
+  [
+   0,
+   8,
+   "매트 앞에 서 있기 (기준 자세)"
+  ],
+  [
+   8,
+   16,
+   "한 손을 짚고 아주 천천히 바닥에 눕기"
+  ],
+  [
+   16,
+   50,
+   "누운 채 움직이지 않기 (관제센터에서 확인 버튼 눌러 보기)"
+  ],
+  [
+   50,
+   56,
+   "천천히 일어나기"
+  ],
+  [
+   56,
+   60,
+   "서 있기"
+  ]
+ ],
+ "expect": [
+  [
+   "no_fall",
+   0,
+   62,
+   "천천히 누우므로 '낙상 의심'은 없어야 함"
+  ],
+  [
+   "state:LONG_LIE",
+   18,
+   34,
+   "바닥 누움 10초 → '장시간 누움 확인 필요' + 관제 이벤트"
+  ],
+  [
+   "state:ESCALATED",
+   38,
+   54,
+   "바닥 누움 30초 → '미확인 경고 단계 상향'"
+  ],
+  [
+   "state:RECOVERED",
+   50,
+   62,
+   "일어나 2초 서 있으면 '정상 자세 복귀' (사건 기록은 유지)"
+  ]
+ ],
+ "video": {
+  "file": "raw.mp4",
+  "frames": 1889,
+  "container_fps": 30.06,
+  "measured_fps": 29.025,
+  "real_seconds": 65.05
+ },
+ "keypoint_rows": 1753,
+ "note2": "자동 판정은 단계 시간표 구간과 실제 판단 상태 비교. 수행자가 안내와 다르게 움직였다면 raw.mp4 를 보고 판단"
+}
