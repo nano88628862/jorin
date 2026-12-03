@@ -25,7 +25,7 @@ def run(d, params=None):
         if kind == "frame":
             vw.feed_frame(ts, bool(x.get("tracks")))
         elif kind == "vitals":
-            vw.feed_vitals(ts, x["breath_dev"], x.get("br"), x.get("hr"))
+            vw.feed_vitals(ts, x["breath_dev"], x.get("br"), x.get("hr"), x.get("breath_wave"), x.get("dt"))
         else:
             v2 = x.get("v2") or {}
             o = vw.step(ts, v2.get("incident"), True, v2.get("lie_s"))
