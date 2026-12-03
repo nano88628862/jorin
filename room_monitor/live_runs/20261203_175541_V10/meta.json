@@ -1,0 +1,11 @@
+{
+ "schema": 2,
+ "subject": "P01",
+ "note": "강의실, 매트 1.5~2m, V10 반복 2회차",
+ "scenario": "V10",
+ "started": "2026-12-03 17:55:41",
+ "plan": "scenario",
+ "split": "dev",
+ "view": "정면",
+ "kind": "live_recording"
+}
