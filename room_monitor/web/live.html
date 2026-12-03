@@ -105,7 +105,7 @@ th{color:var(--muted);font-weight:600}
     <button class="tab" data-mode="new">개선 낙상 판단 (v2)</button>
     <button class="tab" data-mode="cmp">기존·v1·v2 비교</button>
     <button class="tab" data-mode="test">실시간 테스트</button>
-    <button class="tab" data-mode="scen">시나리오 (S1~S14)</button>
+    <button class="tab" data-mode="scen">시나리오 (S·A·B·C)</button>
     <button class="tab" data-mode="set">설정 (바닥 영역·시간·관제)</button>
     <a class="tab" href="/">데이터 수집 (기존 화면)</a>
   </div>
@@ -178,7 +178,7 @@ th{color:var(--muted);font-weight:600}
         <div style="overflow:auto"><table><thead><tr><th>시각</th><th>항목</th><th>예상</th><th>첫 사건</th><th>센서 지연</th><th>관제 수신</th><th>판정</th><th>메모</th></tr></thead><tbody id="hist"></tbody></table></div>
       </div>
       <div class="card mode scen">
-        <h2>1분 시나리오 녹화 S1~S14 — 사람이 카메라 앞에서 수행 · 원본 영상·관절·판단 저장 (live_runs/)</h2>
+        <h2>시나리오 녹화 (S · A·B·C 추가 촬영 · V 바이탈) — 사람이 카메라 앞에서 수행 · 원본 영상·관절·판단 저장 (live_runs/)</h2>
         <div id="rc_list" style="display:grid;gap:5px"></div>
         <div class="note" id="rc_desc"></div>
         <div class="g2">
@@ -190,7 +190,9 @@ th{color:var(--muted);font-weight:600}
           <button class="btn" id="rc_resume">재개</button><button class="btn" id="rc_restart">처음부터</button>
           <button class="btn" id="rc_stop">중지·저장</button>
         </div>
-        <div class="btns"><button class="btn p" id="rc_seq">전체 순차 녹화 (S1~S14, S5b·S7b)</button>
+        <div class="btns"><select id="rc_seq_g" style="width:auto"><option value="A">A 취약 행동</option><option value="B">B 낙상 이후 움직임</option><option value="C">C 부분 관측</option></select>
+          <button class="btn p" id="rc_seq_abc">추가 촬영: 남은 횟수만큼 순차 녹화</button></div>
+        <div class="btns"><button class="btn" id="rc_seq">S 시나리오 전체 순차 녹화</button>
           <label style="margin:0;display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" id="rc_voice" style="width:auto"> 단계 음성 안내(이 브라우저)</label></div>
         <div class="note">시작하면 5초 카운트다운 뒤 단계 안내가 나옵니다. 처음엔 반드시 서 있는 모습을 보여 주세요(기준 자세). 낙상 모사는 매트 위에서 무릎·손을 먼저 짚고 천천히.
           순차 녹화는 시나리오 사이에 10초 쉬는 시간이 있습니다. 녹화 중 관제센터로 가는 사건에는 시나리오 번호가 붙습니다(실제 카메라 감지).</div>
@@ -392,10 +394,17 @@ async function tick(){
       L.timeline.map(x=>`${String(x[0]).padStart(6)}s  ${STATES[x[1]]||x[1]}  ${x[2]||''}`).join('<br>'); }
 }
 // ---------------- 시나리오 녹화 (S1~S10)
-let RC = [], RSEL = load('rc_sel','S1'), lastCue = '';
+let RC = [], RSEL = load('rc_sel','S1'), lastCue = '', rcLastDone = null;
 async function loadRec(){ const r = await (await fetch('/api/rec/catalog')).json(); RC = r.scenarios;
-  $('#rc_list').innerHTML = RC.map(s=>`<label style="display:flex;gap:8px;align-items:center;margin:0;padding:6px 9px;background:var(--card2);border-radius:9px;font-size:13px;color:var(--text);cursor:pointer">
-    <input type="radio" name="rc" value="${s.id}" style="width:auto" ${s.id===RSEL?'checked':''}> <b>${s.id}</b> ${s.name}<span class="mut" style="margin-left:auto">${s.duration_s}초 · ${s.place}</span></label>`).join('');
+  const grp = s => s.group || (s.id[0]==='V' ? '바이탈 V0~V10' : '기본 시나리오 S');
+  const order = ['A 취약 행동','B 낙상 이후 움직임','C 부분 관측']; const gs = [...new Set(RC.map(grp))].sort((a,b)=>((order.indexOf(a)+1)||99)-((order.indexOf(b)+1)||99));
+  const row = s => { const t = s.target, full = t && s.done>=t;
+    const cnt = t ? `<b class="${full?'ok':''}" style="min-width:52px;text-align:right">${s.done}/${t}회</b>` : (s.done?`<span class=mut>${s.done}회</span>`:'');
+    return `<label style="display:flex;gap:8px;align-items:center;margin:0;padding:6px 9px;background:var(--card2);border-radius:9px;font-size:13px;color:var(--text);cursor:pointer${full?';opacity:.6':''}">
+    <input type="radio" name="rc" value="${s.id}" style="width:auto" ${s.id===RSEL?'checked':''}> <b>${s.id}</b> ${s.name}<span class="mut" style="margin-left:auto">${s.duration_s}초 · ${s.place}</span>${cnt}</label>`; };
+  $('#rc_list').innerHTML = gs.map(g=>{ const L = RC.filter(s=>grp(s)===g); const T = L.filter(s=>s.target);
+      const sum = T.length ? ` — 완료 ${T.reduce((a,s)=>a+Math.min(s.done,s.target),0)}/${T.reduce((a,s)=>a+s.target,0)}회` : '';
+      return `<details ${T.length||L.some(s=>s.id===RSEL)?'open':''}><summary style="cursor:pointer;font-weight:700;margin:6px 0">${g} (${L.length}개)${sum}</summary><div style="display:grid;gap:5px">${L.map(row).join('')}</div></details>`; }).join('');
   document.querySelectorAll('input[name=rc]').forEach(x=>x.onchange=e=>{RSEL=e.target.value; store('rc_sel',RSEL); rcDesc();}); rcDesc(); }
 function rcDesc(){ const s=RC.find(x=>x.id===RSEL); if(!s) return;
   $('#rc_desc').innerHTML = s.steps.map(x=>`${x.t0}~${x.t1}초 ${x.cue}`).join(' → ') + '<br><b>예상</b>: ' + s.expect.map(e=>e.desc).join(' / '); }
@@ -403,8 +412,15 @@ $('#rc_start').onclick = async()=>{ const r=await post('/api/rec/start',{id:RSEL
 $('#rc_pause').onclick = ()=>post('/api/rec/pause',{on:true}); $('#rc_resume').onclick = ()=>post('/api/rec/pause',{on:false});
 $('#rc_restart').onclick = async()=>{ const r=await post('/api/rec/restart'); if(!r.ok) alert(r.msg); };
 $('#rc_stop').onclick = ()=>post('/api/rec/stop');
-$('#rc_seq').onclick = async()=>{ if(!confirm('S1~S14·S5b·S7b 16개를 10초 간격으로 차례로 녹화합니다 (약 18분 30초). 시작할까요?')) return;
-  const r=await post('/api/rec/sequence',{ids:RC.map(s=>s.id), subject:$('#rc_who').value, note:$('#rc_note').value, gap:10}); if(!r.ok) alert(r.msg); };
+$('#rc_seq').onclick = async()=>{ const ids = RC.filter(s=>s.id[0]==='S').map(s=>s.id);
+  if(!confirm(`${ids.join(',')} ${ids.length}개를 10초 간격으로 차례로 녹화합니다. 시작할까요?`)) return;
+  const r=await post('/api/rec/sequence',{ids, subject:$('#rc_who').value, note:$('#rc_note').value, gap:10}); if(!r.ok) alert(r.msg); };
+$('#rc_seq_abc').onclick = async()=>{ const g = $('#rc_seq_g').value;
+  const ids = []; RC.filter(s=>s.target && s.group.startsWith(g)).forEach(s=>{ for(let i=s.done;i<s.target;i++) ids.push(s.id); });
+  if(!ids.length){ alert('이 그룹은 목표 횟수를 모두 채웠습니다.'); return; }
+  const sec = ids.reduce((a,id)=>a+RC.find(s=>s.id===id).duration_s+15,0);
+  if(!confirm(`남은 ${ids.length}회를 15초 간격으로 차례로 녹화합니다 (약 ${Math.round(sec/60)}분):\n${ids.join(', ')}\n\n중간에 '중지·저장'을 누르면 순차 녹화가 멈춥니다. 시작할까요?`)) return;
+  const r=await post('/api/rec/sequence',{ids, subject:$('#rc_who').value, note:$('#rc_note').value, gap:15}); if(!r.ok) alert(r.msg); };
 function say(t){ if(!$('#rc_voice').checked || !t) return; try{ const u=new SpeechSynthesisUtterance(t); u.lang='ko-KR'; speechSynthesis.cancel(); speechSynthesis.speak(u);}catch(e){} }
 async function loadRuns(){ const r = await (await fetch('/api/rec/runs?n=30')).json();
   $('#rc_runs').innerHTML = r.runs.filter(x=>!x.dir.endsWith('_replay')).map(x=>`<tr><td>${(x.started||'').slice(5,16)}</td><td>${x.scenario}</td><td>${x.subject||''}</td>
@@ -414,6 +430,7 @@ async function loadRuns(){ const r = await (await fetch('/api/rec/runs?n=30')).j
 async function redetect(d){ const r=await post('/api/scenario/start',{id:'REC:'+d}); if(!r.ok) alert(r.msg); else document.getElementById('sc_ban').scrollIntoView({behavior:'smooth'}); }
 async function rcTick(){
   let s; try{ s = await (await fetch('/api/rec/state')).json(); }catch(e){ return; }
+  { const ld = s.last ? s.last.dir : ''; if(rcLastDone===null) rcLastDone = ld; else if(ld!==rcLastDone){ rcLastDone = ld; loadRec(); loadRuns(); } }
   if(MODE!=='scen') return;
   const st = await (await fetch('/state',{cache:'no-store'})).json(); const F = st.fall||{};
   if(s.active){ const cd = s.phase==='countdown';

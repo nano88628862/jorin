@@ -85,3 +85,9 @@
 - 바이탈 시나리오 V0~V10 (`live_runs/run_scenario.py`, `/radar` 또는 `/live` 시나리오 탭에서 시작). **모든 녹화(시나리오 S·V, 데이터 수집)는 레이더를 같은 폴더에
   `radar.jsonl`(meta·frame·vitals·camera·tap·mark·summary, t=time.time()) + `radar_summary.json` 으로 자동 저장**한다(`pose_stream._radar_follow`).
   레이더 기록은 건강 데이터라 `git_autosync.sh` 에서 업로드 제외(radar.jsonl, radar_summary.json).
+
+## 추가 촬영 A·B·C (2026-12-03 추가)
+- `live_runs/run_scenario.py` 에 A1~A6(취약 행동)·B1~B6(낙상 이후 움직임)·C1~C5(부분 관측) 17개, 시나리오마다 `target`(요청 횟수, 합계 40회).
+  `/live` 시나리오 탭에 그룹별 완료/목표 횟수(끝까지 녹화된 것만 셈, `scenario_rec.run_counts()`) + "남은 횟수만큼 순차 녹화" 버튼.
+- 판정 종류 추가: `no_state:X`(구간 안에 X 나오면 실패), `hold_alarm`(구간 내내 경고 유지, 관측 중단 확인용).
+- A2=S7b, A3=S5b 와 같은 동작(ID 만 다름). `analysis/eval_v22.py`·`transition_features.py` 는 아직 `_S*` 폴더만 읽는다.

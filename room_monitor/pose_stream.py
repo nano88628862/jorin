@@ -492,7 +492,10 @@ class H(BaseHTTPRequestHandler):
             self._json({"tests": live_test.TESTS, "params": det.fall.p, "states": fall_detector.STATES,
                         "version": fall_detector.VERSION})
         elif p == "/api/rec/catalog":
+            cnt = scenario_rec.run_counts()
             self._json({"scenarios": [dict(id=k, name=v["name"], place=v["place"], duration_s=v["steps"][-1][1],
+                                           group=v.get("group", ""), target=v.get("target"),
+                                           done=cnt.get(k, {}).get("done", 0), passed=cnt.get(k, {}).get("passed", 0),
                                            steps=[dict(t0=a, t1=b, cue=c) for a, b, c in v["steps"]],
                                            expect=[dict(kind=k2, t0=a, t1=b, desc=d) for k2, a, b, d in v["expect"]])
                                       for k, v in scenario_rec.RS.SCENARIOS.items()]})

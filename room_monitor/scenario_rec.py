@@ -245,9 +245,35 @@ class Recorder:
         return base
 
 
+def _run_dirs():
+    """S·V(바이탈, 2026-12-03)·A·B·C(추가 촬영 요청, 2026-12-03) 녹화 폴더. _replay 는 제외하지 않음(목록에서 거름)."""
+    out = []
+    for pre in ("S", "V", "A", "B", "C"):
+        out += glob.glob(os.path.join(RUNS, f"2026*_{pre}*"))
+    return out
+
+
+def run_counts():
+    """시나리오별 완료 횟수 (끝까지 녹화된 것만, 중단·_replay 제외). 자동 판정 통과 수도 함께."""
+    cnt = {}
+    for d in _run_dirs():
+        if d.endswith("_replay"):
+            continue
+        try:
+            s = json.load(open(os.path.join(d, "summary.json")))
+        except (OSError, ValueError):
+            continue
+        if s.get("stopped_early") or s.get("kind") != "live_recording":
+            continue
+        c = cnt.setdefault(s.get("scenario"), dict(done=0, passed=0))
+        c["done"] += 1
+        c["passed"] += 1 if s.get("auto_pass") else 0
+    return cnt
+
+
 def list_runs(n=40):
     rows = []
-    for d in sorted(glob.glob(os.path.join(RUNS, "2026*_S*")) + glob.glob(os.path.join(RUNS, "2026*_V*")), key=os.path.basename, reverse=True)[:n]:   # V: 바이탈 시험(2026-12-03)
+    for d in sorted(_run_dirs(), key=os.path.basename, reverse=True)[:n]:
         p = os.path.join(d, "summary.json")
         if not os.path.exists(p):
             continue
