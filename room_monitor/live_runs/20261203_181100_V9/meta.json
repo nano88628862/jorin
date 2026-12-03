@@ -1,0 +1,11 @@
+{
+ "schema": 2,
+ "subject": "P01",
+ "note": "강의실, 매트 가운데 레이더 1.5~1.8m, 카메라 기준 옆으로 눕기 (재촬영)",
+ "scenario": "V9",
+ "started": "2026-12-03 18:11:00",
+ "plan": "scenario",
+ "split": "dev",
+ "view": "정면",
+ "kind": "live_recording"
+}
