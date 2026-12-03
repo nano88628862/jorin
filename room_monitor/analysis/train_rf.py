@@ -66,6 +66,13 @@ def collect(args):
         T["roi"] = ROI_1202 if (s["meta"].get("started", "") < CAMERA_MOVE) else None
         T["row"] = take_row(T)
         takes.append(T)
+    if args is None or not getattr(args, "no_live", False):   # 2026-12-03: 시나리오 녹화(live_runs/)도 학습에 사용
+        import live_takes
+        lt, lex = live_takes.live_takes()
+        for T in lt:
+            T["row"] = take_row(T)
+            takes.append(T)
+        excluded += lex
     return takes, excluded, sessions
 
 
@@ -153,6 +160,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--apply", action="store_true")
     ap.add_argument("--no-apply", action="store_true")
+    ap.add_argument("--no-live", action="store_true", help="시나리오 녹화(live_runs/)는 빼고 데이터 수집 세션만 사용")
     a = ap.parse_args()
     t0 = time.time()
     takes, excluded, sessions = collect(a)
@@ -233,6 +241,22 @@ def main():
     best_all = max(range(len(combos)), key=lambda ci: obj(met(ci, allidx)))
     m_best_all = met(best_all, allidx)
     improved = m_cv["f1"] > v2_cv["f1"] + 1e-9 and m_cv["fpr"] <= max(v2_cv["fpr"], 0.05) + 1e-9
+    # 2026-12-03 안전장치: 데이터 수집 세션만 놓고 봤을 때 낙상 검출률이 지금 적용 중인 모델의 교차검증 검출률보다 낮으면 적용하지 않는다
+    #   (쉬운 시나리오 낙상이 많이 섞이면 전체 검출률이 부풀 수 있으므로 기존 데이터 부분으로 비교)
+    base_idx = [i for i, T in enumerate(takes) if not T.get("live_run")]
+    m_cv_base = metrics([takes[i] for i in base_idx], [pooled[i] for i in base_idx])
+    m_v2_base = metrics([takes[i] for i in base_idx], [table[0][i] for i in base_idx])
+    prev_rec = None
+    try:
+        _act = json.load(open(FR.ACTIVE))
+        if _act.get("enabled"):
+            _pm = json.load(open(os.path.join(D.ROOT, _act["model"])))
+            prev_rec = (_pm.get("meta") or _pm)["cv"]["rf"]["recall"]
+    except (OSError, ValueError, KeyError, TypeError):
+        prev_rec = None
+    recall_ok = prev_rec is None or m_cv_base["recall"] >= prev_rec - 1e-9
+    print(f"  기존 데이터 부분 검출률: v2 {m_v2_base['recall']:.3f} · 새 모델 {m_cv_base['recall']:.3f} · 적용 중 모델 {prev_rec} → {'통과' if recall_ok else '미달(적용 안 함)'}", flush=True)
+    improved = improved and recall_ok
     # ---- 시나리오별 (v2 vs RF 결합, 교차검증 결과)
     sc = collections.OrderedDict()
     for i, T in enumerate(takes):
@@ -267,7 +291,8 @@ def main():
         pass
     if not a.no_apply:
         act = dict(model=path, enabled=bool(apply), version=meta["version"], combine=meta["combine"], updated=time.strftime("%F %T"),
-                   reason=("교차검증에서 v2 보다 F1 향상·오경고율 유지" if improved else "교차검증에서 v2 보다 나아지지 않음 → v2 만 사용")
+                   reason=("교차검증에서 v2 보다 F1 향상·오경고율 유지·기존 데이터 검출률 유지" if improved else
+                           ("낙상 검출률이 적용 중 모델보다 낮아 적용 안 함 → v2 만 사용" if not recall_ok else "교차검증에서 v2 보다 나아지지 않음 → v2 만 사용"))
                    + (" (--apply 강제)" if a.apply and not improved else ""), previous=prev.get("model"))
         os.makedirs(os.path.dirname(FR.ACTIVE), exist_ok=True)
         json.dump(act, open(FR.ACTIVE, "w"), ensure_ascii=False, indent=1)
@@ -277,7 +302,8 @@ def main():
     wcsv(os.path.join(OUT, "rf_excluded.csv"), excluded)
     ru = resource.getrusage(resource.RUSAGE_SELF)
     rep = dict(model=path, applied=bool(apply) and not a.no_apply, improved=improved, best_rf_cfg=best_cfg, combine_all=dict(mode=mode, **params),
-               v2=v2_cv, rf_cv=m_cv, rf_all_dev=m_best_all, windows=meta["windows"], persons=persons,
+               v2=v2_cv, rf_cv=m_cv, rf_all_dev=m_best_all, base_only=dict(v2=m_v2_base, rf_cv=m_cv_base, prev_recall=prev_rec, recall_ok=recall_ok),
+               live_takes=sum(1 for T in takes if T.get("live_run")), windows=meta["windows"], persons=persons,
                takes=len(takes), falls=sum(T["fall"] for T in takes), excluded=len(excluded),
                timing=dict(replay_s=round(t_replay, 1), cv_s=round(t_cv, 1), fit_final_s=round(t_fit, 1), infer_ms_per_window=round(infer_ms, 3),
                            total_s=round(time.time() - t0, 1)), max_rss_mb=round(ru.ru_maxrss / 1024))

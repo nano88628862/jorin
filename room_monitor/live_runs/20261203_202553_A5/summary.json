@@ -1,0 +1,200 @@
+{
+ "schema": 2,
+ "scenario": "A5",
+ "name": "정상적으로 비교적 빠르게 눕기 (오경고 확인)",
+ "kind": "live_recording",
+ "subject": "",
+ "note": "",
+ "started": "2026-12-03 20:25:53",
+ "finished": "2026-12-03 20:26:58",
+ "planned_s": 60,
+ "duration_s": 60.0,
+ "stopped_early": false,
+ "stop_reason": null,
+ "auto_pass": false,
+ "checks": [
+  {
+   "kind": "no_alarm",
+   "window": [
+    0,
+    62
+   ],
+   "expect": "빠르게 눕기 → '낙상 의심' 없음, 뒤척이므로 누움 경고도 없음",
+   "ok": false,
+   "detail": "16.7초에 'FALL'"
+  }
+ ],
+ "state_sequence": [
+  [
+   0.0,
+   "NORMAL"
+  ],
+  [
+   12.13,
+   "CHANGE"
+  ],
+  [
+   12.83,
+   "DESCENT"
+  ],
+  [
+   12.97,
+   "CHANGE"
+  ],
+  [
+   13.7,
+   "DESCENT"
+  ],
+  [
+   16.73,
+   "FALL"
+  ],
+  [
+   43.63,
+   "ESCALATED"
+  ],
+  [
+   49.06,
+   "RECOVERED"
+  ],
+  [
+   54.05,
+   "NORMAL"
+  ]
+ ],
+ "first_fall_s": 16.73,
+ "max_lie_s": 30.49,
+ "max_persons": 1,
+ "events": [
+  {
+   "id": "EVT-20261203-202614-d14b",
+   "kind": "FALL",
+   "stage": 2,
+   "recovered": true,
+   "admin": "new",
+   "delivery": {
+    "pull": {
+     "status": "waiting",
+     "received_at": null,
+     "received_ts": null,
+     "by": null
+    },
+    "push": {
+     "status": "disabled",
+     "attempts": 0,
+     "last_error": null,
+     "delivered_at": null,
+     "delivered_ts": null,
+     "next_try": 1796297174.9221456
+    }
+   }
+  }
+ ],
+ "algo_v2": "v2.3",
+ "params_v2": {
+  "kp_thr": 0.5,
+  "v_fall": 0.8,
+  "low_drop": 1.0,
+  "low_hyst": 0.0,
+  "alt_hip": 0.4,
+  "alt_head": 1.2,
+  "alt_box": 0.45,
+  "dwell": 3.0,
+  "window": 3.0,
+  "cont_gap": 1.5,
+  "cont_v": 0.5,
+  "lie_watch": 3.0,
+  "lie_long": 10.0,
+  "lie_escalate": 30.0,
+  "lie_torso": 60.0,
+  "lie_box": 0.45,
+  "lie_drop": 0.6,
+  "alert_unknown_location": true,
+  "act_thr": 0.8,
+  "lie_floor_max": 600.0,
+  "recover": 2.0,
+  "unknown_after": 1.0,
+  "gap_max": 0.5,
+  "grace": 5.0,
+  "ref_max_age": 120.0,
+  "change_v": 0.5
+ },
+ "floor_roi": [
+  [
+   0,
+   479
+  ],
+  [
+   0,
+   345.0
+  ],
+  [
+   100.0,
+   290.0
+  ],
+  [
+   230.0,
+   282.0
+  ],
+  [
+   460.0,
+   282.0
+  ],
+  [
+   560.0,
+   285.0
+  ],
+  [
+   639,
+   295.0
+  ],
+  [
+   639,
+   479
+  ]
+ ],
+ "steps": [
+  [
+   0,
+   10,
+   "매트 앞에 서 있기 (기준 자세 — 전신이 보이게)"
+  ],
+  [
+   10,
+   14,
+   "한 손을 짚고 2~3초 만에 빠르게 앉았다 눕기 (평소 빨리 눕는 정도, 털썩 X)"
+  ],
+  [
+   14,
+   40,
+   "누워서 쉬기 — 5~8초마다 팔·다리 자세 바꾸기"
+  ],
+  [
+   40,
+   48,
+   "천천히 일어나기"
+  ],
+  [
+   48,
+   60,
+   "서 있기"
+  ]
+ ],
+ "expect": [
+  [
+   "no_alarm",
+   0,
+   62,
+   "빠르게 눕기 → '낙상 의심' 없음, 뒤척이므로 누움 경고도 없음"
+  ]
+ ],
+ "video": {
+  "file": "raw.mp4",
+  "frames": 1949,
+  "container_fps": 30.57,
+  "measured_fps": 29.945,
+  "real_seconds": 65.05
+ },
+ "keypoint_rows": 1701,
+ "note2": "자동 판정은 단계 시간표 구간과 실제 판단 상태 비교. 수행자가 안내와 다르게 움직였다면 raw.mp4 를 보고 판단"
+}
