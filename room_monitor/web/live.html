@@ -59,12 +59,6 @@ a.tab{text-decoration:none}
 .crit .m{font-weight:800;width:18px;text-align:center}
 .crit .y{color:var(--ok)} .crit .n{color:var(--muted)}
 .crit .v{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums}
-.zoombox{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--card2);display:grid;gap:6px}
-.zoombox .zr{display:grid;grid-template-columns:40px 1fr 60px;gap:10px;align-items:center;font-size:13px;color:var(--muted)}
-.zoombox input[type=range]{width:100%;padding:0;accent-color:var(--acc);background:none;border:0}
-.zoombox .zv{text-align:right;font-variant-numeric:tabular-nums;color:var(--text);font-weight:600}
-.zoombox .zmsg{font-size:12px;color:var(--muted);line-height:1.5}
-.zoombox.locked input{opacity:.45}
 .note{font-size:12px;color:var(--muted);line-height:1.6;margin-top:10px}
 .cmp3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .cmp3 .box{background:var(--card2);border-radius:12px;padding:12px;border:2px solid var(--line)}
@@ -129,14 +123,6 @@ th{color:var(--muted);font-weight:600}
         <h2 id="imgtitle">카메라 · 관절 · 바닥 영역(하늘색 선) — 하단 글자: v2 상태 / 기존 자세 판단</h2>
         <div class="preview" id="pv"><img id="img" src="/stream" alt="stream"><canvas id="cv" width="640" height="480"></canvas></div>
         <div class="note" id="camnote"></div>
-        <div class="zoombox" id="zoomBox">
-          <div style="display:flex;align-items:center;gap:8px"><b style="font-size:13px">카메라 줌</b><span class="mut" style="font-size:12px">디지털 줌 (C920)</span><span class="spacer"></span>
-            <button class="btn" id="zReset" style="padding:5px 10px;font-size:12px">원래대로 (1배)</button></div>
-          <div class="zr"><span>줌</span><input type="range" id="zZoom" min="100" max="500" step="1" value="100"><span class="zv" id="zZoomV">-</span></div>
-          <div class="zr"><span>좌우</span><input type="range" id="zPan" min="-36000" max="36000" step="3600" value="0"><span class="zv" id="zPanV">-</span></div>
-          <div class="zr"><span>상하</span><input type="range" id="zTilt" min="-36000" max="36000" step="3600" value="0"><span class="zv" id="zTiltV">-</span></div>
-          <div class="zmsg" id="zMsg"></div>
-        </div>
       </div>
       <div class="card mode new">
         <h2>관제센터 전달</h2>
@@ -315,61 +301,32 @@ function setMode(m){ MODE=m; store('live_mode',m);
   document.querySelectorAll('.mode').forEach(el=>el.classList.toggle('hide', !el.classList.contains(m))); }
 document.querySelectorAll('.tab[data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
 function beep(f=880){ if(!$('#beep').checked) return; try{actx=actx||new AudioContext();const o=actx.createOscillator();o.frequency.value=f;o.connect(actx.destination);o.start();setTimeout(()=>o.stop(),450)}catch(e){} }
-// ---- 카메라 줌 (2026-12-04, detect.html 과 같은 /api/camera/ctrl 사용)
-const ZQ = {zoom:'#zZoom', pan:'#zPan', tilt:'#zTilt'};
-let zDrag = false, zTimer = null, zLocked = false;
-const Z_NOTE = '줌은 화면을 잘라 키우는 디지털 줌이라 화질이 떨어지고, 카메라 위치(원근)는 바뀌지 않습니다. 줌을 바꾸면 바닥 영역(하늘색 선)을 설정 탭에서 다시 지정하세요. 녹화 중에는 바꿀 수 없습니다.';
-function zLabel(){
-  $('#zZoomV').textContent = (+$('#zZoom').value/100).toFixed(2)+'배';
-  $('#zPanV').textContent = (+$('#zPan').value/3600).toFixed(0);
-  $('#zTiltV').textContent = (+$('#zTilt').value/3600).toFixed(0);
-  $('#zPan').disabled = $('#zTilt').disabled = zLocked || +$('#zZoom').value <= 100; }
-function zApply(c, locked){
-  if(c.error){ $('#zMsg').textContent='줌 제어 불가: '+c.error; Object.values(ZQ).forEach(q=>$(q).disabled=true); return; }
-  zLocked = !!locked;
-  for(const [k,q] of Object.entries(ZQ)) if(c[k]){ const el=$(q); el.min=c[k].min; el.max=c[k].max; el.step=c[k].step; if(!zDrag) el.value=c[k].value; el.disabled=zLocked; }
-  $('#zReset').disabled = zLocked; $('#zoomBox').classList.toggle('locked', zLocked);
-  $('#zMsg').innerHTML = zLocked ? '<span style="color:var(--warn)">촬영·녹화 중에는 줌을 바꿀 수 없습니다.</span>' : Z_NOTE;
-  zLabel(); }
-async function zLoad(){ try{ const c=await (await fetch('/api/camera/ctrl',{cache:'no-store'})).json(); zApply(c, c.locked); }catch(e){} }
-async function zSend(body){ const r = await post('/api/camera/ctrl', body);
-  if(!r.ok){ $('#zMsg').innerHTML = '<span class="bad">'+String(r.msg||'설정 실패').replace(/[&<>]/g,'')+'</span>'; return zLoad(); }
-  zApply(r.ctrl, false); }
-for(const [k,q] of Object.entries(ZQ)){ const el=$(q);
-  el.addEventListener('input', ()=>{ zDrag=true; zLabel(); clearTimeout(zTimer); zTimer=setTimeout(()=>zSend({[k]:+el.value}),120); });
-  el.addEventListener('change', ()=>{ clearTimeout(zTimer); zSend({[k]:+el.value}).finally(()=>zDrag=false); }); }
-$('#zReset').onclick = ()=>zSend({zoom:100, pan:0, tilt:0});
-zLoad(); setInterval(()=>{ if(!zDrag) zLoad(); }, 3000);
-
 async function post(p, body){ const r = await fetch(p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})}); return r.json(); }
 const EXP = {FALL:'낙상 의심', NO_ALARM:'사건 없음', LONG_LIE:'장시간 누움 확인 필요', WATCH:'누움 감시만', ESCALATE:'2단계 상향', RECOVER:'정상 복귀'};
 
 async function loadConfig(){
   const c = await (await fetch('/api/fall/config')).json();
   STATES = c.states; LEVELS = c.levels; ROI = c.roi || [];
-  if(c.frame){ cv.width = c.frame[0]; cv.height = c.frame[1]; $('#pv').style.aspectRatio = c.frame[0] + '/' + c.frame[1]; }
-  ROI_NOTE = c.roi_note || '';
   const st = $('#states'); st.innerHTML='';
   Object.keys(STATES).forEach(s=>{const e=document.createElement('span');e.className='st';e.id='st_'+s;e.textContent=STATES[s];st.appendChild(e)});
   const u=document.createElement('span');u.className='st off';u.textContent='불안정 행동 (판단 안 함 · 근거 데이터 없음)';st.appendChild(u);
   const p = c.params; $('#p_watch').value=p.lie_watch; $('#p_long').value=p.lie_long; $('#p_esc').value=p.lie_escalate;
   $('#params').textContent = `${c.version} 기준값 — 경로 A: 급하강 ≥ ${p.v_fall} 몸통/초, 바닥 높이 = 골반 하강 ≥ ${p.low_drop} (해제 여유 ${p.low_hyst}) 또는 골반 ≥ ${p.alt_hip}·머리 ≥ ${p.alt_head}·박스 ≤ ${p.alt_box}, 유지 ≥ ${p.dwell}초, 간격 ${p.window}초 / 경로 B: 바닥 누움 ${p.lie_watch}·${p.lie_long}·${p.lie_escalate}초 / 복귀: 서기 ${p.recover}초 / 관절 신뢰도 ≥ ${p.kp_thr}`;
-  $('#r_info').textContent = (ROI.length ? `현재 영역: 점 ${ROI.length}개` : '현재 영역 없음') + (ROI_NOTE ? ' — ' + ROI_NOTE : '');
+  $('#r_info').textContent = ROI.length ? `현재 영역: 점 ${ROI.length}개` : '현재 영역 없음';
   drawRoi();
   CFG = await (await fetch('/api/control/config')).json();
   $('#c_id').value=CFG.camera_id||''; $('#c_name').value=CFG.camera_name||''; $('#c_url').value=CFG.control_center_url||''; $('#c_hook').value=CFG.webhook_url||'';
   $('#cclink').href = CFG.control_center_url || '#'; $('#cclink').style.opacity = CFG.control_center_url ? 1 : .4;
 }
 // ---------------- 바닥 영역
-const cv = $('#cv'), cx = cv.getContext('2d');   // 캔버스 크기는 카메라 해상도(c.frame)를 따름
-let ROI_NOTE = '';
-function drawRoi(){ cx.clearRect(0,0,cv.width,cv.height); if(!ROI.length) return;
+const cv = $('#cv'), cx = cv.getContext('2d');
+function drawRoi(){ cx.clearRect(0,0,640,480); if(!ROI.length) return;
   cx.strokeStyle='#5cd0ff'; cx.fillStyle='rgba(92,208,255,.15)'; cx.lineWidth=3; cx.beginPath();
   ROI.forEach(([x,y],i)=> i?cx.lineTo(x,y):cx.moveTo(x,y)); if(!editing) cx.closePath(); cx.stroke(); if(!editing) cx.fill();
   ROI.forEach(([x,y])=>{cx.beginPath();cx.arc(x,y,5,0,7);cx.fillStyle='#5cd0ff';cx.fill()}); }
 cv.addEventListener('click', e=>{ if(!editing) return; const r=cv.getBoundingClientRect();
-  const W=cv.width, H=cv.height, s=Math.min(r.width/W, r.height/H), ox=(r.width-W*s)/2, oy=(r.height-H*s)/2;
-  const x=(e.clientX-r.left-ox)/s, y=(e.clientY-r.top-oy)/s; if(x<0||y<0||x>W||y>H) return; ROI.push([Math.round(x),Math.round(y)]); drawRoi();
+  const s=Math.min(r.width/640, r.height/480), ox=(r.width-640*s)/2, oy=(r.height-480*s)/2;
+  const x=(e.clientX-r.left-ox)/s, y=(e.clientY-r.top-oy)/s; if(x<0||y<0||x>640||y>480) return; ROI.push([Math.round(x),Math.round(y)]); drawRoi();
   $('#r_info').textContent=`지정 중: 점 ${ROI.length}개`; });
 $('#r_edit').onclick=()=>{ editing=true; ROI=[]; $('#pv').classList.add('edit'); drawRoi(); $('#r_info').textContent='영상에서 바닥 꼭짓점을 클릭하세요'; };
 $('#r_undo').onclick=()=>{ ROI.pop(); drawRoi(); };

@@ -316,3 +316,81 @@
 [14:19:54] 스냅샷 읽기 실패: EVT-20261204-134803-2e42 <urlopen error [Errno 111] Connection refused>
 [14:19:55] 젯슨 사건 스트림 끊김 (pose_stream.py 실행 중인지 확인): URLError <urlopen error [Errno 111] Connection refused>
 [14:19:59] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[14:20:09] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[14:20:10] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 sync - <urlopen error timed out>
+[14:20:10] 젯슨 사건 스트림 연결: http://127.0.0.1:8080
+[14:20:19] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[14:20:29] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[14:20:39] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[14:20:49] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[14:20:59] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[14:21:09] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[14:21:19] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[14:21:29] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[14:21:36] 젯슨 사건 스트림 끊김 (pose_stream.py 실행 중인지 확인): ConnectionError 스트림 종료
+[14:21:37] 젯슨 사건 스트림 끊김 (pose_stream.py 실행 중인지 확인): URLError <urlopen error [Errno 111] Connection refused>
+[14:21:39] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[14:21:39] 젯슨 사건 스트림 끊김 (pose_stream.py 실행 중인지 확인): URLError <urlopen error [Errno 111] Connection refused>
+[14:21:48] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 sync - <urlopen error timed out>
+[14:21:48] 젯슨 사건 스트림 연결: http://127.0.0.1:8080
+[14:21:49] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[14:21:59] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[14:22:09] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[14:22:19] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[14:22:29] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[14:22:39] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[14:22:49] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[14:22:59] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[14:23:09] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[14:23:19] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[14:23:29] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[14:23:39] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[14:23:49] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[14:23:59] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[14:24:09] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[14:24:19] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[14:24:29] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[14:24:39] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[14:24:49] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[14:24:59] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[14:25:09] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[14:25:19] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[14:25:29] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[14:25:39] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[14:25:49] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[14:25:59] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[14:26:09] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[14:26:19] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[14:26:29] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[14:26:39] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[14:26:49] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[14:26:59] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[14:27:09] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[14:27:19] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[14:27:29] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[14:27:39] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[14:27:49] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[14:27:59] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[14:28:09] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[14:28:19] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[14:28:29] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[14:28:33] 젯슨 사건 스트림 끊김 (pose_stream.py 실행 중인지 확인): ConnectionError 스트림 종료
+[14:28:34] 젯슨 사건 스트림 끊김 (pose_stream.py 실행 중인지 확인): URLError <urlopen error [Errno 111] Connection refused>
+[14:28:34] 스냅샷 읽기 실패: EVT-20261204-134803-2e42 <urlopen error [Errno 111] Connection refused>
+[14:28:36] 젯슨 사건 스트림 끊김 (pose_stream.py 실행 중인지 확인): URLError <urlopen error [Errno 111] Connection refused>
+[14:28:39] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[14:28:46] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 sync - <urlopen error timed out>
+[14:28:46] 젯슨 사건 스트림 연결: http://127.0.0.1:8080
+[14:28:49] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[14:28:59] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[14:29:09] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[14:29:19] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[14:29:29] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[14:29:39] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[14:29:45] 젯슨 사건 스트림 끊김 (pose_stream.py 실행 중인지 확인): ConnectionError 스트림 종료
+[14:29:46] 젯슨 사건 스트림 끊김 (pose_stream.py 실행 중인지 확인): URLError <urlopen error [Errno 111] Connection refused>
+[14:29:48] 젯슨 사건 스트림 끊김 (pose_stream.py 실행 중인지 확인): URLError <urlopen error [Errno 111] Connection refused>
+[14:29:49] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[14:29:58] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 sync - <urlopen error timed out>
+[14:29:58] 젯슨 사건 스트림 연결: http://127.0.0.1:8080
+[14:29:59] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>

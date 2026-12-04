@@ -210,8 +210,7 @@ class Recorder:
                     note2="자동 판정은 단계 시간표 구간과 실제 판단 상태 비교. 수행자가 안내와 다르게 움직였다면 raw.mp4 를 보고 판단")
         json.dump(summ, open(os.path.join(c["dir"], "summary.json"), "w"), ensure_ascii=False, indent=1, default=float)
         json.dump(dict(schema=2, subject=c["subject"], note=c["note"], scenario=c["id"], started=c["started"], plan="scenario",
-                       split="dev", view="정면", kind="live_recording",
-                       camera_ctrl=(getattr(self, "cam_ctrl_fn", None) or (lambda: None))()),
+                       split="dev", view="정면", kind="live_recording"),
                   open(os.path.join(c["dir"], "meta.json"), "w"), ensure_ascii=False, indent=1)
         if log:
             with open(os.path.join(c["dir"], "states.csv"), "w", newline="", encoding="utf-8-sig") as fp:

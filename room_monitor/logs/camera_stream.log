@@ -1367,3 +1367,57 @@ Loading /home/jorin/room_monitor/models/yolo11s-pose.engine for TensorRT inferen
 [12/04/2026-14:19:59] [TRT] [I] Loaded engine size: 22 MiB
 [12/04/2026-14:19:59] [TRT] [W] Using an engine plan file across different models of devices is not recommended and is likely to affect performance or even cause errors.
 [12/04/2026-14:19:59] [TRT] [I] [MemUsageChange] TensorRT-managed allocation in IExecutionContext creation: CPU +0, GPU +18, now: CPU 0, GPU 37 (MiB)
+모델 사용: models/yolo11s-pose.engine
+[ WARN:0@4.665] global cap.cpp:215 open VIDEOIO(V4L2): backend is generally available but can't be used to capture by name
+detect+collect mode: models/yolo11s-pose.engine on http://127.0.0.1:8080/
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 33584)
+Traceback (most recent call last):
+  File "/usr/lib/python3.10/socketserver.py", line 683, in process_request_thread
+    self.finish_request(request, client_address)
+  File "/usr/lib/python3.10/socketserver.py", line 360, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "/usr/lib/python3.10/socketserver.py", line 747, in __init__
+    self.handle()
+  File "/usr/lib/python3.10/http/server.py", line 433, in handle
+    self.handle_one_request()
+  File "/usr/lib/python3.10/http/server.py", line 421, in handle_one_request
+    method()
+  File "/home/jorin/room_monitor/pose_stream.py", line 665, in do_GET
+    self._send(200 if alive else 503, "text/plain",
+  File "/home/jorin/room_monitor/pose_stream.py", line 537, in _send
+    self.wfile.write(body)
+  File "/usr/lib/python3.10/socketserver.py", line 826, in write
+    self._sock.sendall(b)
+BrokenPipeError: [Errno 32] Broken pipe
+----------------------------------------
+=== 2026-12-04 14:21:37 stop
+=== 2026-12-04 14:21:37 start
+모드: pose_stream.py
+Loading /home/jorin/room_monitor/models/yolo11s-pose.engine for TensorRT inference...
+[12/04/2026-14:21:40] [TRT] [I] Loaded engine size: 22 MiB
+[12/04/2026-14:21:40] [TRT] [W] Using an engine plan file across different models of devices is not recommended and is likely to affect performance or even cause errors.
+[12/04/2026-14:21:40] [TRT] [I] [MemUsageChange] TensorRT-managed allocation in IExecutionContext creation: CPU +0, GPU +18, now: CPU 0, GPU 37 (MiB)
+모델 사용: models/yolo11s-pose.engine
+바닥 영역 변환: 바닥 영역은 640x480 화면에서 지정한 것을 2560x1472 로 자동 변환한 것입니다. 새로 보이는 좌우 가장자리는 영역에 포함되지 않으니 설정 탭에서 다시 지정하세요.
+detect+collect mode: models/yolo11s-pose.engine on http://127.0.0.1:8080/
+=== 2026-12-04 14:28:34 stop
+=== 2026-12-04 14:28:34 start
+모드: pose_stream.py
+Loading /home/jorin/room_monitor/models/yolo11s-pose.engine for TensorRT inference...
+[12/04/2026-14:28:37] [TRT] [I] Loaded engine size: 22 MiB
+[12/04/2026-14:28:37] [TRT] [W] Using an engine plan file across different models of devices is not recommended and is likely to affect performance or even cause errors.
+[12/04/2026-14:28:37] [TRT] [I] [MemUsageChange] TensorRT-managed allocation in IExecutionContext creation: CPU +0, GPU +18, now: CPU 0, GPU 37 (MiB)
+모델 사용: models/yolo11s-pose.engine
+[ WARN:0@4.640] global cap.cpp:215 open VIDEOIO(V4L2): backend is generally available but can't be used to capture by name
+[ WARN:0@5.141] global cap.cpp:215 open VIDEOIO(V4L2): backend is generally available but can't be used to capture by name
+detect+collect mode: models/yolo11s-pose.engine on http://127.0.0.1:8080/
+=== 2026-12-04 14:29:45 stop
+=== 2026-12-04 14:29:47 start
+모드: pose_stream.py
+Loading /home/jorin/room_monitor/models/yolo11s-pose.engine for TensorRT inference...
+[12/04/2026-14:29:50] [TRT] [I] Loaded engine size: 22 MiB
+[12/04/2026-14:29:50] [TRT] [W] Using an engine plan file across different models of devices is not recommended and is likely to affect performance or even cause errors.
+[12/04/2026-14:29:50] [TRT] [I] [MemUsageChange] TensorRT-managed allocation in IExecutionContext creation: CPU +0, GPU +18, now: CPU 0, GPU 37 (MiB)
+모델 사용: models/yolo11s-pose.engine
+detect+collect mode: models/yolo11s-pose.engine on http://127.0.0.1:8080/

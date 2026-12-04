@@ -5,7 +5,6 @@
 
 ## 핵심 정보
 - 카메라: Logitech C920 `/dev/video0`. 한 번에 한 프로세스만 사용할 수 있다.
-- 해상도: 기본 **640x480 (4:3)**. 2026-12-04 실측: 4:3 은 센서 좌우가 12.5%씩 잘려 가로 화각이 75%, 864x480(16:9) 은 가로 100%(위아래는 둘 다 100%라 더 넓어지지 않음). 16:9 가 필요하면 `CAM_SIZE=864x480 scripts/cam.sh restart detect` (팀 결정으로 4:3 유지). 바닥 영역(`cfg/floor_roi.json`)은 저장한 해상도(`frame`)가 다르면 자동 변환해서 쓴다. 줌은 카메라 내부 디지털 줌 1~5배(`/api/camera/ctrl`, 화면의 줌 슬라이더)이며 촬영 중에는 잠긴다.
 - Python은 반드시 `.venv/bin/python`을 쓴다 (torch 2.8 / ultralytics / TensorRT, `constraints.txt` 고정). 패키지·JetPack·CUDA를 업그레이드하지 않는다.
 - 영상 서버는 `127.0.0.1:8080`에서만 열린다(학교 Wi-Fi에 노출 금지, `0.0.0.0`으로 바꾸지 않는다).
 - 팀원 파일은 삭제하거나 덮어쓰지 않는다. 수정할 때는 `파일.bak.YYYYmmdd_HHMMSS`로 백업을 먼저 만든다.
