@@ -2838,3 +2838,473 @@
 [15:39:58] 스냅샷 읽기 실패: EVT-20261204-152633-d78c HTTP Error 404: Not Found
 [15:39:59] 관제센터 전송 실패 (재시도 예정): EVT-20261204-143851-3b0a retry - <urlopen error timed out>
 [15:39:59] 스냅샷 읽기 실패: EVT-20261204-143949-0f87 HTTP Error 404: Not Found
+[15:40:03] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152633-d78c lie_time - <urlopen error timed out>
+[15:40:03] 스냅샷 읽기 실패: EVT-20261204-152633-d78c HTTP Error 404: Not Found
+[15:40:04] 관제센터 전송 실패 (재시도 예정): EVT-20261204-143949-0f87 retry - <urlopen error timed out>
+[15:40:04] 스냅샷 읽기 실패: EVT-20261204-144054-27f4 HTTP Error 404: Not Found
+[15:40:08] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152633-d78c lie_time - <urlopen error timed out>
+[15:40:08] 스냅샷 읽기 실패: EVT-20261204-152633-d78c HTTP Error 404: Not Found
+[15:40:09] 관제센터 전송 실패 (재시도 예정): EVT-20261204-144054-27f4 retry - <urlopen error timed out>
+[15:40:09] 스냅샷 읽기 실패: EVT-20261204-144552-fbf8 HTTP Error 404: Not Found
+[15:40:13] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152633-d78c lie_time - <urlopen error timed out>
+[15:40:13] 스냅샷 읽기 실패: EVT-20261204-152633-d78c HTTP Error 404: Not Found
+[15:40:14] 관제센터 전송 실패 (재시도 예정): EVT-20261204-144552-fbf8 retry - <urlopen error timed out>
+[15:40:14] 스냅샷 읽기 실패: EVT-20261204-144730-1d9d HTTP Error 404: Not Found
+[15:40:18] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152633-d78c vital_status - <urlopen error timed out>
+[15:40:18] 스냅샷 읽기 실패: EVT-20261204-152633-d78c HTTP Error 404: Not Found
+[15:40:19] 관제센터 전송 실패 (재시도 예정): EVT-20261204-144730-1d9d retry - <urlopen error timed out>
+[15:40:19] 스냅샷 읽기 실패: EVT-20261204-144755-dad8 HTTP Error 404: Not Found
+[15:40:23] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152633-d78c vital_time - <urlopen error timed out>
+[15:40:23] 스냅샷 읽기 실패: EVT-20261204-152633-d78c HTTP Error 404: Not Found
+[15:40:24] 관제센터 전송 실패 (재시도 예정): EVT-20261204-144755-dad8 retry - <urlopen error timed out>
+[15:40:24] 스냅샷 읽기 실패: EVT-20261204-144756-a46c HTTP Error 404: Not Found
+[15:40:28] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152633-d78c lie_time - <urlopen error timed out>
+[15:40:28] 스냅샷 읽기 실패: EVT-20261204-152633-d78c HTTP Error 404: Not Found
+[15:40:29] 관제센터 전송 실패 (재시도 예정): EVT-20261204-144756-a46c retry - <urlopen error timed out>
+[15:40:29] 스냅샷 읽기 실패: EVT-20261204-144756-3c8f HTTP Error 404: Not Found
+[15:40:33] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152633-d78c lie_time - <urlopen error timed out>
+[15:40:33] 스냅샷 읽기 실패: EVT-20261204-152633-d78c HTTP Error 404: Not Found
+[15:40:34] 관제센터 전송 실패 (재시도 예정): EVT-20261204-144756-3c8f retry - <urlopen error timed out>
+[15:40:34] 스냅샷 읽기 실패: EVT-20261204-144756-8ac3 HTTP Error 404: Not Found
+[15:40:38] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152633-d78c lie_time - <urlopen error timed out>
+[15:40:38] 스냅샷 읽기 실패: EVT-20261204-152633-d78c HTTP Error 404: Not Found
+[15:40:39] 관제센터 전송 실패 (재시도 예정): EVT-20261204-144756-8ac3 retry - <urlopen error timed out>
+[15:40:39] 스냅샷 읽기 실패: EVT-20261204-145010-408b HTTP Error 404: Not Found
+[15:40:43] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152633-d78c lie_time - <urlopen error timed out>
+[15:40:43] 스냅샷 읽기 실패: EVT-20261204-152633-d78c HTTP Error 404: Not Found
+[15:40:44] 관제센터 전송 실패 (재시도 예정): EVT-20261204-145010-408b retry - <urlopen error timed out>
+[15:40:44] 스냅샷 읽기 실패: EVT-20261204-145149-c6e2 HTTP Error 404: Not Found
+[15:40:48] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152633-d78c lie_time - <urlopen error timed out>
+[15:40:48] 스냅샷 읽기 실패: EVT-20261204-152633-d78c HTTP Error 404: Not Found
+[15:40:49] 관제센터 전송 실패 (재시도 예정): EVT-20261204-145149-c6e2 retry - <urlopen error timed out>
+[15:40:49] 스냅샷 읽기 실패: EVT-20261204-145310-ec45 HTTP Error 404: Not Found
+[15:40:53] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152633-d78c vital_time - <urlopen error timed out>
+[15:40:53] 스냅샷 읽기 실패: EVT-20261204-152633-d78c HTTP Error 404: Not Found
+[15:40:54] 관제센터 전송 실패 (재시도 예정): EVT-20261204-145310-ec45 retry - <urlopen error timed out>
+[15:40:54] 스냅샷 읽기 실패: EVT-20261204-150327-c8a4 HTTP Error 404: Not Found
+[15:40:58] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152633-d78c lie_time - <urlopen error timed out>
+[15:40:58] 스냅샷 읽기 실패: EVT-20261204-152633-d78c HTTP Error 404: Not Found
+[15:40:59] 관제센터 전송 실패 (재시도 예정): EVT-20261204-150327-c8a4 retry - <urlopen error timed out>
+[15:40:59] 스냅샷 읽기 실패: EVT-20261204-151928-d604 HTTP Error 404: Not Found
+[15:41:03] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152633-d78c lie_time - <urlopen error timed out>
+[15:41:03] 스냅샷 읽기 실패: EVT-20261204-152633-d78c HTTP Error 404: Not Found
+[15:41:04] 관제센터 전송 실패 (재시도 예정): EVT-20261204-151928-d604 retry - <urlopen error timed out>
+[15:41:04] 스냅샷 읽기 실패: EVT-20261204-152029-0ec4 HTTP Error 404: Not Found
+[15:41:08] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152633-d78c lie_time - <urlopen error timed out>
+[15:41:08] 스냅샷 읽기 실패: EVT-20261204-152633-d78c HTTP Error 404: Not Found
+[15:41:09] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152029-0ec4 retry - <urlopen error timed out>
+[15:41:09] 스냅샷 읽기 실패: EVT-20261204-152121-736e HTTP Error 404: Not Found
+[15:41:13] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152633-d78c lie_time - <urlopen error timed out>
+[15:41:13] 스냅샷 읽기 실패: EVT-20261204-152633-d78c HTTP Error 404: Not Found
+[15:41:14] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152121-736e retry - <urlopen error timed out>
+[15:41:14] 스냅샷 읽기 실패: EVT-20261204-152348-8f3a HTTP Error 404: Not Found
+[15:41:18] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152633-d78c lie_time - <urlopen error timed out>
+[15:41:18] 스냅샷 읽기 실패: EVT-20261204-152633-d78c HTTP Error 404: Not Found
+[15:41:19] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152348-8f3a retry - <urlopen error timed out>
+[15:41:19] 스냅샷 읽기 실패: EVT-20261204-152518-4dd9 HTTP Error 404: Not Found
+[15:41:23] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152633-d78c lie_time - <urlopen error timed out>
+[15:41:23] 스냅샷 읽기 실패: EVT-20261204-152633-d78c HTTP Error 404: Not Found
+[15:41:24] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152518-4dd9 retry - <urlopen error timed out>
+[15:41:24] 스냅샷 읽기 실패: EVT-20261204-152633-d78c HTTP Error 404: Not Found
+[15:41:28] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152633-d78c vital_time - <urlopen error timed out>
+[15:41:28] 스냅샷 읽기 실패: EVT-20261204-152633-d78c HTTP Error 404: Not Found
+[15:41:29] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152633-d78c retry - <urlopen error timed out>
+[15:41:33] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152633-d78c lie_time - <urlopen error timed out>
+[15:41:33] 스냅샷 읽기 실패: EVT-20261204-152633-d78c HTTP Error 404: Not Found
+[15:41:34] 스냅샷 읽기 실패: EVT-20261204-134803-2e42 HTTP Error 404: Not Found
+[15:41:38] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152633-d78c lie_time - <urlopen error timed out>
+[15:41:38] 스냅샷 읽기 실패: EVT-20261204-152633-d78c HTTP Error 404: Not Found
+[15:41:39] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[15:41:39] 스냅샷 읽기 실패: EVT-20261204-143851-3b0a HTTP Error 404: Not Found
+[15:41:43] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152633-d78c vital_cleared - <urlopen error timed out>
+[15:41:43] 스냅샷 읽기 실패: EVT-20261204-152633-d78c HTTP Error 404: Not Found
+[15:41:44] 관제센터 전송 실패 (재시도 예정): EVT-20261204-143851-3b0a retry - <urlopen error timed out>
+[15:41:44] 스냅샷 읽기 실패: EVT-20261204-143949-0f87 HTTP Error 404: Not Found
+[15:41:48] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152633-d78c lie_time - <urlopen error timed out>
+[15:41:48] 스냅샷 읽기 실패: EVT-20261204-152633-d78c HTTP Error 404: Not Found
+[15:41:49] 관제센터 전송 실패 (재시도 예정): EVT-20261204-143949-0f87 retry - <urlopen error timed out>
+[15:41:49] 스냅샷 읽기 실패: EVT-20261204-144054-27f4 HTTP Error 404: Not Found
+[15:41:53] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152633-d78c lie_time - <urlopen error timed out>
+[15:41:53] 스냅샷 읽기 실패: EVT-20261204-152633-d78c HTTP Error 404: Not Found
+[15:41:54] 관제센터 전송 실패 (재시도 예정): EVT-20261204-144054-27f4 retry - <urlopen error timed out>
+[15:41:54] 스냅샷 읽기 실패: EVT-20261204-144552-fbf8 HTTP Error 404: Not Found
+[15:41:58] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152633-d78c lie_time - <urlopen error timed out>
+[15:41:58] 스냅샷 읽기 실패: EVT-20261204-152633-d78c HTTP Error 404: Not Found
+[15:41:59] 관제센터 전송 실패 (재시도 예정): EVT-20261204-144552-fbf8 retry - <urlopen error timed out>
+[15:41:59] 스냅샷 읽기 실패: EVT-20261204-144730-1d9d HTTP Error 404: Not Found
+[15:42:03] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152633-d78c vital_time - <urlopen error timed out>
+[15:42:03] 스냅샷 읽기 실패: EVT-20261204-152633-d78c HTTP Error 404: Not Found
+[15:42:04] 관제센터 전송 실패 (재시도 예정): EVT-20261204-144730-1d9d retry - <urlopen error timed out>
+[15:42:04] 스냅샷 읽기 실패: EVT-20261204-144755-dad8 HTTP Error 404: Not Found
+[15:42:08] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152633-d78c lie_time - <urlopen error timed out>
+[15:42:08] 스냅샷 읽기 실패: EVT-20261204-152633-d78c HTTP Error 404: Not Found
+[15:42:09] 관제센터 전송 실패 (재시도 예정): EVT-20261204-144755-dad8 retry - <urlopen error timed out>
+[15:42:09] 스냅샷 읽기 실패: EVT-20261204-144756-a46c HTTP Error 404: Not Found
+[15:42:13] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152633-d78c lie_time - <urlopen error timed out>
+[15:42:13] 스냅샷 읽기 실패: EVT-20261204-152633-d78c HTTP Error 404: Not Found
+[15:42:14] 관제센터 전송 실패 (재시도 예정): EVT-20261204-144756-a46c retry - <urlopen error timed out>
+[15:42:14] 스냅샷 읽기 실패: EVT-20261204-144756-3c8f HTTP Error 404: Not Found
+[15:42:18] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152633-d78c lie_time - <urlopen error timed out>
+[15:42:18] 스냅샷 읽기 실패: EVT-20261204-152633-d78c HTTP Error 404: Not Found
+[15:42:19] 관제센터 전송 실패 (재시도 예정): EVT-20261204-144756-3c8f retry - <urlopen error timed out>
+[15:42:19] 스냅샷 읽기 실패: EVT-20261204-144756-8ac3 HTTP Error 404: Not Found
+[15:42:23] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152633-d78c lie_time - <urlopen error timed out>
+[15:42:23] 스냅샷 읽기 실패: EVT-20261204-152633-d78c HTTP Error 404: Not Found
+[15:42:24] 관제센터 전송 실패 (재시도 예정): EVT-20261204-144756-8ac3 retry - <urlopen error timed out>
+[15:42:24] 스냅샷 읽기 실패: EVT-20261204-145010-408b HTTP Error 404: Not Found
+[15:42:28] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152633-d78c vital_time - <urlopen error timed out>
+[15:42:28] 스냅샷 읽기 실패: EVT-20261204-152633-d78c HTTP Error 404: Not Found
+[15:42:29] 관제센터 전송 실패 (재시도 예정): EVT-20261204-145010-408b retry - <urlopen error timed out>
+[15:42:29] 스냅샷 읽기 실패: EVT-20261204-145149-c6e2 HTTP Error 404: Not Found
+[15:42:33] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152633-d78c vital_time - <urlopen error timed out>
+[15:42:33] 스냅샷 읽기 실패: EVT-20261204-152633-d78c HTTP Error 404: Not Found
+[15:42:34] 관제센터 전송 실패 (재시도 예정): EVT-20261204-145149-c6e2 retry - <urlopen error timed out>
+[15:42:34] 스냅샷 읽기 실패: EVT-20261204-145310-ec45 HTTP Error 404: Not Found
+[15:42:38] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152633-d78c recovered - <urlopen error timed out>
+[15:42:38] 스냅샷 읽기 실패: EVT-20261204-152737-2ff4 HTTP Error 404: Not Found
+[15:42:39] 관제센터 전송 실패 (재시도 예정): EVT-20261204-145310-ec45 retry - <urlopen error timed out>
+[15:42:39] 스냅샷 읽기 실패: EVT-20261204-150327-c8a4 HTTP Error 404: Not Found
+[15:42:43] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152737-2ff4 created - <urlopen error timed out>
+[15:42:43] 스냅샷 읽기 실패: EVT-20261204-152737-2ff4 HTTP Error 404: Not Found
+[15:42:44] 관제센터 전송 실패 (재시도 예정): EVT-20261204-150327-c8a4 retry - <urlopen error timed out>
+[15:42:44] 스냅샷 읽기 실패: EVT-20261204-151928-d604 HTTP Error 404: Not Found
+[15:42:48] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152737-2ff4 vital_time - <urlopen error timed out>
+[15:42:48] 스냅샷 읽기 실패: EVT-20261204-152737-2ff4 HTTP Error 404: Not Found
+[15:42:49] 관제센터 전송 실패 (재시도 예정): EVT-20261204-151928-d604 retry - <urlopen error timed out>
+[15:42:49] 스냅샷 읽기 실패: EVT-20261204-152029-0ec4 HTTP Error 404: Not Found
+[15:42:53] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152737-2ff4 received - <urlopen error timed out>
+[15:42:53] 스냅샷 읽기 실패: EVT-20261204-152737-2ff4 HTTP Error 404: Not Found
+[15:42:54] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152029-0ec4 retry - <urlopen error timed out>
+[15:42:54] 스냅샷 읽기 실패: EVT-20261204-152121-736e HTTP Error 404: Not Found
+[15:42:58] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152737-2ff4 lie_time - <urlopen error timed out>
+[15:42:58] 스냅샷 읽기 실패: EVT-20261204-152737-2ff4 HTTP Error 404: Not Found
+[15:42:59] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152121-736e retry - <urlopen error timed out>
+[15:42:59] 스냅샷 읽기 실패: EVT-20261204-152348-8f3a HTTP Error 404: Not Found
+[15:43:03] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152737-2ff4 lie_time - <urlopen error timed out>
+[15:43:03] 스냅샷 읽기 실패: EVT-20261204-152737-2ff4 HTTP Error 404: Not Found
+[15:43:04] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152348-8f3a retry - <urlopen error timed out>
+[15:43:04] 스냅샷 읽기 실패: EVT-20261204-152518-4dd9 HTTP Error 404: Not Found
+[15:43:08] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152737-2ff4 lie_time - <urlopen error timed out>
+[15:43:08] 스냅샷 읽기 실패: EVT-20261204-152737-2ff4 HTTP Error 404: Not Found
+[15:43:09] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152518-4dd9 retry - <urlopen error timed out>
+[15:43:09] 스냅샷 읽기 실패: EVT-20261204-152633-d78c HTTP Error 404: Not Found
+[15:43:13] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152737-2ff4 lie_time - <urlopen error timed out>
+[15:43:13] 스냅샷 읽기 실패: EVT-20261204-152737-2ff4 HTTP Error 404: Not Found
+[15:43:14] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152633-d78c retry - <urlopen error timed out>
+[15:43:18] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152737-2ff4 lie_time - <urlopen error timed out>
+[15:43:18] 스냅샷 읽기 실패: EVT-20261204-152737-2ff4 HTTP Error 404: Not Found
+[15:43:19] 스냅샷 읽기 실패: EVT-20261204-134803-2e42 HTTP Error 404: Not Found
+[15:43:23] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152737-2ff4 vital_time - <urlopen error timed out>
+[15:43:23] 스냅샷 읽기 실패: EVT-20261204-152737-2ff4 HTTP Error 404: Not Found
+[15:43:24] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[15:43:24] 스냅샷 읽기 실패: EVT-20261204-143851-3b0a HTTP Error 404: Not Found
+[15:43:28] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152737-2ff4 lie_time - <urlopen error timed out>
+[15:43:28] 스냅샷 읽기 실패: EVT-20261204-152737-2ff4 HTTP Error 404: Not Found
+[15:43:29] 관제센터 전송 실패 (재시도 예정): EVT-20261204-143851-3b0a retry - <urlopen error timed out>
+[15:43:29] 스냅샷 읽기 실패: EVT-20261204-143949-0f87 HTTP Error 404: Not Found
+[15:43:33] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152737-2ff4 lie_time - <urlopen error timed out>
+[15:43:33] 스냅샷 읽기 실패: EVT-20261204-152737-2ff4 HTTP Error 404: Not Found
+[15:43:34] 관제센터 전송 실패 (재시도 예정): EVT-20261204-143949-0f87 retry - <urlopen error timed out>
+[15:43:34] 스냅샷 읽기 실패: EVT-20261204-144054-27f4 HTTP Error 404: Not Found
+[15:43:38] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152737-2ff4 lie_time - <urlopen error timed out>
+[15:43:38] 스냅샷 읽기 실패: EVT-20261204-152737-2ff4 HTTP Error 404: Not Found
+[15:43:39] 관제센터 전송 실패 (재시도 예정): EVT-20261204-144054-27f4 retry - <urlopen error timed out>
+[15:43:39] 스냅샷 읽기 실패: EVT-20261204-144552-fbf8 HTTP Error 404: Not Found
+[15:43:43] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152737-2ff4 lie_time - <urlopen error timed out>
+[15:43:43] 스냅샷 읽기 실패: EVT-20261204-152737-2ff4 HTTP Error 404: Not Found
+[15:43:44] 관제센터 전송 실패 (재시도 예정): EVT-20261204-144552-fbf8 retry - <urlopen error timed out>
+[15:43:44] 스냅샷 읽기 실패: EVT-20261204-144730-1d9d HTTP Error 404: Not Found
+[15:43:48] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152737-2ff4 lie_time - <urlopen error timed out>
+[15:43:48] 스냅샷 읽기 실패: EVT-20261204-152737-2ff4 HTTP Error 404: Not Found
+[15:43:49] 관제센터 전송 실패 (재시도 예정): EVT-20261204-144730-1d9d retry - <urlopen error timed out>
+[15:43:49] 스냅샷 읽기 실패: EVT-20261204-144755-dad8 HTTP Error 404: Not Found
+[15:43:54] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152737-2ff4 vital_time - <urlopen error timed out>
+[15:43:54] 스냅샷 읽기 실패: EVT-20261204-152737-2ff4 HTTP Error 404: Not Found
+[15:43:54] 관제센터 전송 실패 (재시도 예정): EVT-20261204-144755-dad8 retry - <urlopen error timed out>
+[15:43:54] 스냅샷 읽기 실패: EVT-20261204-144756-a46c HTTP Error 404: Not Found
+[15:43:59] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152737-2ff4 lie_time - <urlopen error timed out>
+[15:43:59] 스냅샷 읽기 실패: EVT-20261204-152737-2ff4 HTTP Error 404: Not Found
+[15:43:59] 관제센터 전송 실패 (재시도 예정): EVT-20261204-144756-a46c retry - <urlopen error timed out>
+[15:43:59] 스냅샷 읽기 실패: EVT-20261204-144756-3c8f HTTP Error 404: Not Found
+[15:44:04] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152737-2ff4 lie_time - <urlopen error timed out>
+[15:44:04] 스냅샷 읽기 실패: EVT-20261204-152737-2ff4 HTTP Error 404: Not Found
+[15:44:04] 관제센터 전송 실패 (재시도 예정): EVT-20261204-144756-3c8f retry - <urlopen error timed out>
+[15:44:04] 스냅샷 읽기 실패: EVT-20261204-144756-8ac3 HTTP Error 404: Not Found
+[15:44:09] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152737-2ff4 lie_time - <urlopen error timed out>
+[15:44:09] 스냅샷 읽기 실패: EVT-20261204-152737-2ff4 HTTP Error 404: Not Found
+[15:44:09] 관제센터 전송 실패 (재시도 예정): EVT-20261204-144756-8ac3 retry - <urlopen error timed out>
+[15:44:09] 스냅샷 읽기 실패: EVT-20261204-145010-408b HTTP Error 404: Not Found
+[15:44:14] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152737-2ff4 lie_time - <urlopen error timed out>
+[15:44:14] 스냅샷 읽기 실패: EVT-20261204-152737-2ff4 HTTP Error 404: Not Found
+[15:44:14] 관제센터 전송 실패 (재시도 예정): EVT-20261204-145010-408b retry - <urlopen error timed out>
+[15:44:14] 스냅샷 읽기 실패: EVT-20261204-145149-c6e2 HTTP Error 404: Not Found
+[15:44:19] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152737-2ff4 lie_time - <urlopen error timed out>
+[15:44:19] 스냅샷 읽기 실패: EVT-20261204-152737-2ff4 HTTP Error 404: Not Found
+[15:44:19] 관제센터 전송 실패 (재시도 예정): EVT-20261204-145149-c6e2 retry - <urlopen error timed out>
+[15:44:19] 스냅샷 읽기 실패: EVT-20261204-145310-ec45 HTTP Error 404: Not Found
+[15:44:24] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152737-2ff4 lie_time - <urlopen error timed out>
+[15:44:24] 스냅샷 읽기 실패: EVT-20261204-152737-2ff4 HTTP Error 404: Not Found
+[15:44:24] 관제센터 전송 실패 (재시도 예정): EVT-20261204-145310-ec45 retry - <urlopen error timed out>
+[15:44:24] 스냅샷 읽기 실패: EVT-20261204-150327-c8a4 HTTP Error 404: Not Found
+[15:44:29] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152737-2ff4 vital_status - <urlopen error timed out>
+[15:44:29] 스냅샷 읽기 실패: EVT-20261204-152737-2ff4 HTTP Error 404: Not Found
+[15:44:29] 관제센터 전송 실패 (재시도 예정): EVT-20261204-150327-c8a4 retry - <urlopen error timed out>
+[15:44:29] 스냅샷 읽기 실패: EVT-20261204-151928-d604 HTTP Error 404: Not Found
+[15:44:34] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152737-2ff4 vital_time - <urlopen error timed out>
+[15:44:34] 스냅샷 읽기 실패: EVT-20261204-152737-2ff4 HTTP Error 404: Not Found
+[15:44:34] 관제센터 전송 실패 (재시도 예정): EVT-20261204-151928-d604 retry - <urlopen error timed out>
+[15:44:34] 스냅샷 읽기 실패: EVT-20261204-152029-0ec4 HTTP Error 404: Not Found
+[15:44:39] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152737-2ff4 lie_time - <urlopen error timed out>
+[15:44:39] 스냅샷 읽기 실패: EVT-20261204-152737-2ff4 HTTP Error 404: Not Found
+[15:44:39] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152029-0ec4 retry - <urlopen error timed out>
+[15:44:39] 스냅샷 읽기 실패: EVT-20261204-152121-736e HTTP Error 404: Not Found
+[15:44:44] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152737-2ff4 lie_time - <urlopen error timed out>
+[15:44:44] 스냅샷 읽기 실패: EVT-20261204-152737-2ff4 HTTP Error 404: Not Found
+[15:44:44] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152121-736e retry - <urlopen error timed out>
+[15:44:44] 스냅샷 읽기 실패: EVT-20261204-152348-8f3a HTTP Error 404: Not Found
+[15:44:49] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152737-2ff4 lie_time - <urlopen error timed out>
+[15:44:49] 스냅샷 읽기 실패: EVT-20261204-152737-2ff4 HTTP Error 404: Not Found
+[15:44:49] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152348-8f3a retry - <urlopen error timed out>
+[15:44:49] 스냅샷 읽기 실패: EVT-20261204-152518-4dd9 HTTP Error 404: Not Found
+[15:44:54] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152737-2ff4 lie_time - <urlopen error timed out>
+[15:44:54] 스냅샷 읽기 실패: EVT-20261204-152737-2ff4 HTTP Error 404: Not Found
+[15:44:54] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152518-4dd9 retry - <urlopen error timed out>
+[15:44:54] 스냅샷 읽기 실패: EVT-20261204-152633-d78c HTTP Error 404: Not Found
+[15:44:59] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152737-2ff4 lie_time - <urlopen error timed out>
+[15:44:59] 스냅샷 읽기 실패: EVT-20261204-152737-2ff4 HTTP Error 404: Not Found
+[15:44:59] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152633-d78c retry - <urlopen error timed out>
+[15:44:59] 스냅샷 읽기 실패: EVT-20261204-152737-2ff4 HTTP Error 404: Not Found
+[15:45:04] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152737-2ff4 vital_time - <urlopen error timed out>
+[15:45:04] 스냅샷 읽기 실패: EVT-20261204-152737-2ff4 HTTP Error 404: Not Found
+[15:45:04] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152737-2ff4 retry - <urlopen error timed out>
+[15:45:09] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152737-2ff4 lie_time - <urlopen error timed out>
+[15:45:09] 스냅샷 읽기 실패: EVT-20261204-152737-2ff4 HTTP Error 404: Not Found
+[15:45:09] 스냅샷 읽기 실패: EVT-20261204-134803-2e42 HTTP Error 404: Not Found
+[15:45:14] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152737-2ff4 lie_time - <urlopen error timed out>
+[15:45:14] 스냅샷 읽기 실패: EVT-20261204-152737-2ff4 HTTP Error 404: Not Found
+[15:45:14] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[15:45:14] 스냅샷 읽기 실패: EVT-20261204-143851-3b0a HTTP Error 404: Not Found
+[15:45:19] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152737-2ff4 lie_time - <urlopen error timed out>
+[15:45:19] 스냅샷 읽기 실패: EVT-20261204-152737-2ff4 HTTP Error 404: Not Found
+[15:45:19] 관제센터 전송 실패 (재시도 예정): EVT-20261204-143851-3b0a retry - <urlopen error timed out>
+[15:45:19] 스냅샷 읽기 실패: EVT-20261204-143949-0f87 HTTP Error 404: Not Found
+[15:45:24] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152737-2ff4 lie_time - <urlopen error timed out>
+[15:45:24] 스냅샷 읽기 실패: EVT-20261204-152737-2ff4 HTTP Error 404: Not Found
+[15:45:24] 관제센터 전송 실패 (재시도 예정): EVT-20261204-143949-0f87 retry - <urlopen error timed out>
+[15:45:24] 스냅샷 읽기 실패: EVT-20261204-144054-27f4 HTTP Error 404: Not Found
+[15:45:29] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152737-2ff4 lie_time - <urlopen error timed out>
+[15:45:29] 스냅샷 읽기 실패: EVT-20261204-152737-2ff4 HTTP Error 404: Not Found
+[15:45:29] 관제센터 전송 실패 (재시도 예정): EVT-20261204-144054-27f4 retry - <urlopen error timed out>
+[15:45:29] 스냅샷 읽기 실패: EVT-20261204-144552-fbf8 HTTP Error 404: Not Found
+[15:45:34] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152737-2ff4 vital_time - <urlopen error timed out>
+[15:45:34] 스냅샷 읽기 실패: EVT-20261204-152737-2ff4 HTTP Error 404: Not Found
+[15:45:34] 관제센터 전송 실패 (재시도 예정): EVT-20261204-144552-fbf8 retry - <urlopen error timed out>
+[15:45:34] 스냅샷 읽기 실패: EVT-20261204-144730-1d9d HTTP Error 404: Not Found
+[15:45:39] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152737-2ff4 lie_time - <urlopen error timed out>
+[15:45:39] 스냅샷 읽기 실패: EVT-20261204-152737-2ff4 HTTP Error 404: Not Found
+[15:45:39] 관제센터 전송 실패 (재시도 예정): EVT-20261204-144730-1d9d retry - <urlopen error timed out>
+[15:45:39] 스냅샷 읽기 실패: EVT-20261204-144755-dad8 HTTP Error 404: Not Found
+[15:45:44] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152737-2ff4 lie_time - <urlopen error timed out>
+[15:45:44] 스냅샷 읽기 실패: EVT-20261204-152737-2ff4 HTTP Error 404: Not Found
+[15:45:44] 관제센터 전송 실패 (재시도 예정): EVT-20261204-144755-dad8 retry - <urlopen error timed out>
+[15:45:44] 스냅샷 읽기 실패: EVT-20261204-144756-a46c HTTP Error 404: Not Found
+[15:45:49] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152737-2ff4 escalated - <urlopen error timed out>
+[15:45:49] 스냅샷 읽기 실패: EVT-20261204-152737-2ff4 HTTP Error 404: Not Found
+[15:45:49] 관제센터 전송 실패 (재시도 예정): EVT-20261204-144756-a46c retry - <urlopen error timed out>
+[15:45:49] 스냅샷 읽기 실패: EVT-20261204-144756-3c8f HTTP Error 404: Not Found
+[15:45:54] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152737-2ff4 lie_time - <urlopen error timed out>
+[15:45:54] 스냅샷 읽기 실패: EVT-20261204-152737-2ff4 HTTP Error 404: Not Found
+[15:45:54] 관제센터 전송 실패 (재시도 예정): EVT-20261204-144756-3c8f retry - <urlopen error timed out>
+[15:45:54] 스냅샷 읽기 실패: EVT-20261204-144756-8ac3 HTTP Error 404: Not Found
+[15:45:59] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152737-2ff4 lie_time - <urlopen error timed out>
+[15:45:59] 스냅샷 읽기 실패: EVT-20261204-152737-2ff4 HTTP Error 404: Not Found
+[15:45:59] 관제센터 전송 실패 (재시도 예정): EVT-20261204-144756-8ac3 retry - <urlopen error timed out>
+[15:45:59] 스냅샷 읽기 실패: EVT-20261204-145010-408b HTTP Error 404: Not Found
+[15:46:04] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152737-2ff4 lie_time - <urlopen error timed out>
+[15:46:04] 스냅샷 읽기 실패: EVT-20261204-152737-2ff4 HTTP Error 404: Not Found
+[15:46:04] 관제센터 전송 실패 (재시도 예정): EVT-20261204-145010-408b retry - <urlopen error timed out>
+[15:46:04] 스냅샷 읽기 실패: EVT-20261204-145149-c6e2 HTTP Error 404: Not Found
+[15:46:09] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152737-2ff4 vital_alert - <urlopen error timed out>
+[15:46:09] 스냅샷 읽기 실패: EVT-20261204-152737-2ff4 HTTP Error 404: Not Found
+[15:46:09] 관제센터 전송 실패 (재시도 예정): EVT-20261204-145149-c6e2 retry - <urlopen error timed out>
+[15:46:09] 스냅샷 읽기 실패: EVT-20261204-145310-ec45 HTTP Error 404: Not Found
+[15:46:14] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152737-2ff4 vital_time - <urlopen error timed out>
+[15:46:14] 스냅샷 읽기 실패: EVT-20261204-152737-2ff4 HTTP Error 404: Not Found
+[15:46:14] 관제센터 전송 실패 (재시도 예정): EVT-20261204-145310-ec45 retry - <urlopen error timed out>
+[15:46:14] 스냅샷 읽기 실패: EVT-20261204-150327-c8a4 HTTP Error 404: Not Found
+[15:46:19] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152737-2ff4 lie_time - <urlopen error timed out>
+[15:46:19] 스냅샷 읽기 실패: EVT-20261204-152737-2ff4 HTTP Error 404: Not Found
+[15:46:19] 관제센터 전송 실패 (재시도 예정): EVT-20261204-150327-c8a4 retry - <urlopen error timed out>
+[15:46:19] 스냅샷 읽기 실패: EVT-20261204-151928-d604 HTTP Error 404: Not Found
+[15:46:24] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152737-2ff4 lie_time - <urlopen error timed out>
+[15:46:24] 스냅샷 읽기 실패: EVT-20261204-152737-2ff4 HTTP Error 404: Not Found
+[15:46:24] 관제센터 전송 실패 (재시도 예정): EVT-20261204-151928-d604 retry - <urlopen error timed out>
+[15:46:24] 스냅샷 읽기 실패: EVT-20261204-152029-0ec4 HTTP Error 404: Not Found
+[15:46:29] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152737-2ff4 lie_time - <urlopen error timed out>
+[15:46:29] 스냅샷 읽기 실패: EVT-20261204-152737-2ff4 HTTP Error 404: Not Found
+[15:46:29] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152029-0ec4 retry - <urlopen error timed out>
+[15:46:29] 스냅샷 읽기 실패: EVT-20261204-152121-736e HTTP Error 404: Not Found
+[15:46:34] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152737-2ff4 vital_status - <urlopen error timed out>
+[15:46:34] 스냅샷 읽기 실패: EVT-20261204-152737-2ff4 HTTP Error 404: Not Found
+[15:46:34] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152121-736e retry - <urlopen error timed out>
+[15:46:34] 스냅샷 읽기 실패: EVT-20261204-152348-8f3a HTTP Error 404: Not Found
+[15:46:39] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152737-2ff4 lie_time - <urlopen error timed out>
+[15:46:39] 스냅샷 읽기 실패: EVT-20261204-152737-2ff4 HTTP Error 404: Not Found
+[15:46:39] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152348-8f3a retry - <urlopen error timed out>
+[15:46:39] 스냅샷 읽기 실패: EVT-20261204-152518-4dd9 HTTP Error 404: Not Found
+[15:46:44] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152737-2ff4 lie_time - <urlopen error timed out>
+[15:46:44] 스냅샷 읽기 실패: EVT-20261204-152737-2ff4 HTTP Error 404: Not Found
+[15:46:44] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152518-4dd9 retry - <urlopen error timed out>
+[15:46:44] 스냅샷 읽기 실패: EVT-20261204-152633-d78c HTTP Error 404: Not Found
+[15:46:49] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152737-2ff4 lie_time - <urlopen error timed out>
+[15:46:49] 스냅샷 읽기 실패: EVT-20261204-152737-2ff4 HTTP Error 404: Not Found
+[15:46:49] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152633-d78c retry - <urlopen error timed out>
+[15:46:49] 스냅샷 읽기 실패: EVT-20261204-152737-2ff4 HTTP Error 404: Not Found
+[15:46:54] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152737-2ff4 vital_time - <urlopen error timed out>
+[15:46:54] 스냅샷 읽기 실패: EVT-20261204-152737-2ff4 HTTP Error 404: Not Found
+[15:46:54] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152737-2ff4 retry - <urlopen error timed out>
+[15:46:59] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152737-2ff4 lie_time - <urlopen error timed out>
+[15:46:59] 스냅샷 읽기 실패: EVT-20261204-152737-2ff4 HTTP Error 404: Not Found
+[15:46:59] 스냅샷 읽기 실패: EVT-20261204-134803-2e42 HTTP Error 404: Not Found
+[15:47:04] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152737-2ff4 acknowledged - <urlopen error timed out>
+[15:47:04] 스냅샷 읽기 실패: EVT-20261204-152737-2ff4 HTTP Error 404: Not Found
+[15:47:04] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[15:47:05] 스냅샷 읽기 실패: EVT-20261204-143851-3b0a HTTP Error 404: Not Found
+[15:47:09] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152737-2ff4 lie_time - <urlopen error timed out>
+[15:47:09] 스냅샷 읽기 실패: EVT-20261204-152737-2ff4 HTTP Error 404: Not Found
+[15:47:10] 관제센터 전송 실패 (재시도 예정): EVT-20261204-143851-3b0a retry - <urlopen error timed out>
+[15:47:10] 스냅샷 읽기 실패: EVT-20261204-143949-0f87 HTTP Error 404: Not Found
+[15:47:14] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152737-2ff4 responding - <urlopen error timed out>
+[15:47:14] 스냅샷 읽기 실패: EVT-20261204-152737-2ff4 HTTP Error 404: Not Found
+[15:47:15] 관제센터 전송 실패 (재시도 예정): EVT-20261204-143949-0f87 retry - <urlopen error timed out>
+[15:47:15] 스냅샷 읽기 실패: EVT-20261204-144054-27f4 HTTP Error 404: Not Found
+[15:47:19] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152737-2ff4 vital_time - <urlopen error timed out>
+[15:47:19] 스냅샷 읽기 실패: EVT-20261204-152737-2ff4 HTTP Error 404: Not Found
+[15:47:20] 관제센터 전송 실패 (재시도 예정): EVT-20261204-144054-27f4 retry - <urlopen error timed out>
+[15:47:20] 스냅샷 읽기 실패: EVT-20261204-144552-fbf8 HTTP Error 404: Not Found
+[15:47:24] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152737-2ff4 recovered - <urlopen error timed out>
+[15:47:24] 스냅샷 읽기 실패: EVT-20261204-152840-55b2 HTTP Error 404: Not Found
+[15:47:25] 관제센터 전송 실패 (재시도 예정): EVT-20261204-144552-fbf8 retry - <urlopen error timed out>
+[15:47:25] 스냅샷 읽기 실패: EVT-20261204-144730-1d9d HTTP Error 404: Not Found
+[15:47:29] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152840-55b2 created - <urlopen error timed out>
+[15:47:29] 스냅샷 읽기 실패: EVT-20261204-152840-55b2 HTTP Error 404: Not Found
+[15:47:30] 관제센터 전송 실패 (재시도 예정): EVT-20261204-144730-1d9d retry - <urlopen error timed out>
+[15:47:30] 스냅샷 읽기 실패: EVT-20261204-144755-dad8 HTTP Error 404: Not Found
+[15:47:34] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152840-55b2 vital_time - <urlopen error timed out>
+[15:47:34] 스냅샷 읽기 실패: EVT-20261204-152840-55b2 HTTP Error 404: Not Found
+[15:47:35] 관제센터 전송 실패 (재시도 예정): EVT-20261204-144755-dad8 retry - <urlopen error timed out>
+[15:47:35] 스냅샷 읽기 실패: EVT-20261204-144756-a46c HTTP Error 404: Not Found
+[15:47:39] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152840-55b2 received - <urlopen error timed out>
+[15:47:39] 스냅샷 읽기 실패: EVT-20261204-152840-55b2 HTTP Error 404: Not Found
+[15:47:40] 관제센터 전송 실패 (재시도 예정): EVT-20261204-144756-a46c retry - <urlopen error timed out>
+[15:47:40] 스냅샷 읽기 실패: EVT-20261204-144756-3c8f HTTP Error 404: Not Found
+[15:47:44] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152840-55b2 lie_time - <urlopen error timed out>
+[15:47:44] 스냅샷 읽기 실패: EVT-20261204-152840-55b2 HTTP Error 404: Not Found
+[15:47:45] 관제센터 전송 실패 (재시도 예정): EVT-20261204-144756-3c8f retry - <urlopen error timed out>
+[15:47:45] 스냅샷 읽기 실패: EVT-20261204-144756-8ac3 HTTP Error 404: Not Found
+[15:47:49] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152840-55b2 lie_time - <urlopen error timed out>
+[15:47:49] 스냅샷 읽기 실패: EVT-20261204-152840-55b2 HTTP Error 404: Not Found
+[15:47:50] 관제센터 전송 실패 (재시도 예정): EVT-20261204-144756-8ac3 retry - <urlopen error timed out>
+[15:47:50] 스냅샷 읽기 실패: EVT-20261204-145010-408b HTTP Error 404: Not Found
+[15:47:54] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152840-55b2 lie_time - <urlopen error timed out>
+[15:47:54] 스냅샷 읽기 실패: EVT-20261204-152840-55b2 HTTP Error 404: Not Found
+[15:47:55] 관제센터 전송 실패 (재시도 예정): EVT-20261204-145010-408b retry - <urlopen error timed out>
+[15:47:55] 스냅샷 읽기 실패: EVT-20261204-145149-c6e2 HTTP Error 404: Not Found
+[15:47:59] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152840-55b2 lie_time - <urlopen error timed out>
+[15:47:59] 스냅샷 읽기 실패: EVT-20261204-152840-55b2 HTTP Error 404: Not Found
+[15:48:00] 관제센터 전송 실패 (재시도 예정): EVT-20261204-145149-c6e2 retry - <urlopen error timed out>
+[15:48:00] 스냅샷 읽기 실패: EVT-20261204-145310-ec45 HTTP Error 404: Not Found
+[15:48:04] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152840-55b2 lie_time - <urlopen error timed out>
+[15:48:04] 스냅샷 읽기 실패: EVT-20261204-152840-55b2 HTTP Error 404: Not Found
+[15:48:05] 관제센터 전송 실패 (재시도 예정): EVT-20261204-145310-ec45 retry - <urlopen error timed out>
+[15:48:05] 스냅샷 읽기 실패: EVT-20261204-150327-c8a4 HTTP Error 404: Not Found
+[15:48:09] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152840-55b2 vital_time - <urlopen error timed out>
+[15:48:09] 스냅샷 읽기 실패: EVT-20261204-152840-55b2 HTTP Error 404: Not Found
+[15:48:10] 관제센터 전송 실패 (재시도 예정): EVT-20261204-150327-c8a4 retry - <urlopen error timed out>
+[15:48:10] 스냅샷 읽기 실패: EVT-20261204-151928-d604 HTTP Error 404: Not Found
+[15:48:14] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152840-55b2 lie_time - <urlopen error timed out>
+[15:48:14] 스냅샷 읽기 실패: EVT-20261204-152840-55b2 HTTP Error 404: Not Found
+[15:48:15] 관제센터 전송 실패 (재시도 예정): EVT-20261204-151928-d604 retry - <urlopen error timed out>
+[15:48:15] 스냅샷 읽기 실패: EVT-20261204-152029-0ec4 HTTP Error 404: Not Found
+[15:48:19] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152840-55b2 lie_time - <urlopen error timed out>
+[15:48:19] 스냅샷 읽기 실패: EVT-20261204-152840-55b2 HTTP Error 404: Not Found
+[15:48:20] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152029-0ec4 retry - <urlopen error timed out>
+[15:48:20] 스냅샷 읽기 실패: EVT-20261204-152121-736e HTTP Error 404: Not Found
+[15:48:24] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152840-55b2 lie_time - <urlopen error timed out>
+[15:48:24] 스냅샷 읽기 실패: EVT-20261204-152840-55b2 HTTP Error 404: Not Found
+[15:48:25] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152121-736e retry - <urlopen error timed out>
+[15:48:25] 스냅샷 읽기 실패: EVT-20261204-152348-8f3a HTTP Error 404: Not Found
+[15:48:29] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152840-55b2 lie_time - <urlopen error timed out>
+[15:48:29] 스냅샷 읽기 실패: EVT-20261204-152840-55b2 HTTP Error 404: Not Found
+[15:48:30] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152348-8f3a retry - <urlopen error timed out>
+[15:48:30] 스냅샷 읽기 실패: EVT-20261204-152518-4dd9 HTTP Error 404: Not Found
+[15:48:34] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152840-55b2 lie_time - <urlopen error timed out>
+[15:48:34] 스냅샷 읽기 실패: EVT-20261204-152840-55b2 HTTP Error 404: Not Found
+[15:48:35] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152518-4dd9 retry - <urlopen error timed out>
+[15:48:35] 스냅샷 읽기 실패: EVT-20261204-152633-d78c HTTP Error 404: Not Found
+[15:48:39] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152840-55b2 lie_time - <urlopen error timed out>
+[15:48:39] 스냅샷 읽기 실패: EVT-20261204-152840-55b2 HTTP Error 404: Not Found
+[15:48:40] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152633-d78c retry - <urlopen error timed out>
+[15:48:40] 스냅샷 읽기 실패: EVT-20261204-152737-2ff4 HTTP Error 404: Not Found
+[15:48:44] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152840-55b2 vital_time - <urlopen error timed out>
+[15:48:44] 스냅샷 읽기 실패: EVT-20261204-152840-55b2 HTTP Error 404: Not Found
+[15:48:45] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152737-2ff4 retry - <urlopen error timed out>
+[15:48:49] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152840-55b2 lie_time - <urlopen error timed out>
+[15:48:49] 스냅샷 읽기 실패: EVT-20261204-152840-55b2 HTTP Error 404: Not Found
+[15:48:50] 스냅샷 읽기 실패: EVT-20261204-134803-2e42 HTTP Error 404: Not Found
+[15:48:54] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152840-55b2 lie_time - <urlopen error timed out>
+[15:48:54] 스냅샷 읽기 실패: EVT-20261204-152840-55b2 HTTP Error 404: Not Found
+[15:48:55] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[15:48:55] 스냅샷 읽기 실패: EVT-20261204-143851-3b0a HTTP Error 404: Not Found
+[15:48:59] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152840-55b2 lie_time - <urlopen error timed out>
+[15:48:59] 스냅샷 읽기 실패: EVT-20261204-152840-55b2 HTTP Error 404: Not Found
+[15:49:00] 관제센터 전송 실패 (재시도 예정): EVT-20261204-143851-3b0a retry - <urlopen error timed out>
+[15:49:00] 스냅샷 읽기 실패: EVT-20261204-143949-0f87 HTTP Error 404: Not Found
+[15:49:04] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152840-55b2 lie_time - <urlopen error timed out>
+[15:49:04] 스냅샷 읽기 실패: EVT-20261204-152840-55b2 HTTP Error 404: Not Found
+[15:49:05] 관제센터 전송 실패 (재시도 예정): EVT-20261204-143949-0f87 retry - <urlopen error timed out>
+[15:49:05] 스냅샷 읽기 실패: EVT-20261204-144054-27f4 HTTP Error 404: Not Found
+[15:49:09] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152840-55b2 lie_time - <urlopen error timed out>
+[15:49:09] 스냅샷 읽기 실패: EVT-20261204-152840-55b2 HTTP Error 404: Not Found
+[15:49:10] 관제센터 전송 실패 (재시도 예정): EVT-20261204-144054-27f4 retry - <urlopen error timed out>
+[15:49:10] 스냅샷 읽기 실패: EVT-20261204-144552-fbf8 HTTP Error 404: Not Found
+[15:49:14] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152840-55b2 vital_status - <urlopen error timed out>
+[15:49:14] 스냅샷 읽기 실패: EVT-20261204-152840-55b2 HTTP Error 404: Not Found
+[15:49:15] 관제센터 전송 실패 (재시도 예정): EVT-20261204-144552-fbf8 retry - <urlopen error timed out>
+[15:49:15] 스냅샷 읽기 실패: EVT-20261204-144730-1d9d HTTP Error 404: Not Found
+[15:49:19] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152840-55b2 vital_time - <urlopen error timed out>
+[15:49:19] 스냅샷 읽기 실패: EVT-20261204-152840-55b2 HTTP Error 404: Not Found
+[15:49:20] 관제센터 전송 실패 (재시도 예정): EVT-20261204-144730-1d9d retry - <urlopen error timed out>
+[15:49:20] 스냅샷 읽기 실패: EVT-20261204-144755-dad8 HTTP Error 404: Not Found
+[15:49:24] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152840-55b2 lie_time - <urlopen error timed out>
+[15:49:24] 스냅샷 읽기 실패: EVT-20261204-152840-55b2 HTTP Error 404: Not Found
+[15:49:25] 관제센터 전송 실패 (재시도 예정): EVT-20261204-144755-dad8 retry - <urlopen error timed out>
+[15:49:25] 스냅샷 읽기 실패: EVT-20261204-144756-a46c HTTP Error 404: Not Found
+[15:49:29] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152840-55b2 lie_time - <urlopen error timed out>
+[15:49:29] 스냅샷 읽기 실패: EVT-20261204-152840-55b2 HTTP Error 404: Not Found
+[15:49:30] 관제센터 전송 실패 (재시도 예정): EVT-20261204-144756-a46c retry - <urlopen error timed out>
+[15:49:30] 스냅샷 읽기 실패: EVT-20261204-144756-3c8f HTTP Error 404: Not Found
+[15:49:34] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152840-55b2 lie_time - <urlopen error timed out>
+[15:49:34] 스냅샷 읽기 실패: EVT-20261204-152840-55b2 HTTP Error 404: Not Found
+[15:49:35] 관제센터 전송 실패 (재시도 예정): EVT-20261204-144756-3c8f retry - <urlopen error timed out>
+[15:49:35] 스냅샷 읽기 실패: EVT-20261204-144756-8ac3 HTTP Error 404: Not Found
+[15:49:39] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152840-55b2 lie_time - <urlopen error timed out>
+[15:49:39] 스냅샷 읽기 실패: EVT-20261204-152840-55b2 HTTP Error 404: Not Found
+[15:49:40] 관제센터 전송 실패 (재시도 예정): EVT-20261204-144756-8ac3 retry - <urlopen error timed out>
+[15:49:40] 스냅샷 읽기 실패: EVT-20261204-145010-408b HTTP Error 404: Not Found
+[15:49:44] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152840-55b2 lie_time - <urlopen error timed out>
+[15:49:44] 스냅샷 읽기 실패: EVT-20261204-152840-55b2 HTTP Error 404: Not Found
+[15:49:45] 관제센터 전송 실패 (재시도 예정): EVT-20261204-145010-408b retry - <urlopen error timed out>
+[15:49:45] 스냅샷 읽기 실패: EVT-20261204-145149-c6e2 HTTP Error 404: Not Found
+[15:49:49] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152840-55b2 lie_time - <urlopen error timed out>
+[15:49:49] 스냅샷 읽기 실패: EVT-20261204-152840-55b2 HTTP Error 404: Not Found
+[15:49:50] 관제센터 전송 실패 (재시도 예정): EVT-20261204-145149-c6e2 retry - <urlopen error timed out>
+[15:49:50] 스냅샷 읽기 실패: EVT-20261204-145310-ec45 HTTP Error 404: Not Found
+[15:49:54] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152840-55b2 vital_time - <urlopen error timed out>
+[15:49:54] 스냅샷 읽기 실패: EVT-20261204-152840-55b2 HTTP Error 404: Not Found
+[15:49:55] 관제센터 전송 실패 (재시도 예정): EVT-20261204-145310-ec45 retry - <urlopen error timed out>
+[15:49:55] 스냅샷 읽기 실패: EVT-20261204-150327-c8a4 HTTP Error 404: Not Found
+[15:49:59] 관제센터 전송 실패 (재시도 예정): EVT-20261204-152840-55b2 lie_time - <urlopen error timed out>
+[15:49:59] 스냅샷 읽기 실패: EVT-20261204-152840-55b2 HTTP Error 404: Not Found
+[15:50:00] 관제센터 전송 실패 (재시도 예정): EVT-20261204-150327-c8a4 retry - <urlopen error timed out>
+[15:50:00] 스냅샷 읽기 실패: EVT-20261204-151928-d604 HTTP Error 404: Not Found
