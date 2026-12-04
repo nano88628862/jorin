@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=낙상 감지 시연
+Comment=스마트 낙상 감지 시스템 시연 화면 (전체 화면)
+Exec=/home/jorin/room_monitor/scripts/demo_browser.sh
+Icon=applications-science
+Terminal=false
+Categories=Utility;

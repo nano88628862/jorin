@@ -1453,3 +1453,37 @@ Traceback (most recent call last):
     self._sock.sendall(b)
 BrokenPipeError: [Errno 32] Broken pipe
 ----------------------------------------
+=== 2026-12-04 14:41:20 stop
+=== 2026-12-04 14:41:21 start
+모드: pose_stream.py
+Loading /home/jorin/room_monitor/models/yolo11s-pose.engine for TensorRT inference...
+[12/04/2026-14:41:23] [TRT] [I] Loaded engine size: 22 MiB
+[12/04/2026-14:41:24] [TRT] [W] Using an engine plan file across different models of devices is not recommended and is likely to affect performance or even cause errors.
+[12/04/2026-14:41:24] [TRT] [I] [MemUsageChange] TensorRT-managed allocation in IExecutionContext creation: CPU +0, GPU +18, now: CPU 0, GPU 37 (MiB)
+모델 사용: models/yolo11s-pose.engine
+detect+collect mode: models/yolo11s-pose.engine on http://127.0.0.1:8080/
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 58154)
+Traceback (most recent call last):
+  File "/usr/lib/python3.10/socketserver.py", line 683, in process_request_thread
+    self.finish_request(request, client_address)
+  File "/usr/lib/python3.10/socketserver.py", line 360, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "/usr/lib/python3.10/socketserver.py", line 747, in __init__
+    self.handle()
+  File "/usr/lib/python3.10/http/server.py", line 433, in handle
+    self.handle_one_request()
+  File "/usr/lib/python3.10/http/server.py", line 421, in handle_one_request
+    method()
+  File "/home/jorin/room_monitor/pose_stream.py", line 616, in do_GET
+    self._send(200 if alive else 503, "text/plain",
+  File "/home/jorin/room_monitor/pose_stream.py", line 487, in _send
+    self.wfile.write(body)
+  File "/usr/lib/python3.10/socketserver.py", line 826, in write
+    self._sock.sendall(b)
+BrokenPipeError: [Errno 32] Broken pipe
+----------------------------------------
+시연 초기화: 사건 156건 → /home/jorin/room_monitor/events/archive_20261204_144135
+시연 초기화: 사건 1건 → /home/jorin/room_monitor/events/archive_20261204_144251
+시연 초기화: 사건 0건 → /home/jorin/room_monitor/events/archive_20261204_144301
+시연 초기화: 사건 6건 → /home/jorin/room_monitor/events/archive_20261204_144810
