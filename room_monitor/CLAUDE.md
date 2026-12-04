@@ -55,6 +55,7 @@
   경로 A 값은 `analysis/optimize_v2.py`(개발 데이터·사람 단위 4겹)로 선정. 바꾸면 그 스크립트를 다시 돌려 근거를 남긴다.
 - 화면: `http://localhost:8080/live` — 개선 판단(v2)·비교·실시간 테스트·설정(바닥 영역·누움 시간·관제 연동).
   카메라를 옮기면 설정 탭에서 **바닥 영역을 다시 지정**한다(`cfg/floor_roi.json`). 누움 시간은 `cfg/fall_params.json`.
+  2026-12-04: 카메라 영상(/stream·스냅샷·`/demo`)에는 바닥 영역 선을 그리지 않는다(판단에는 사용). 보려면 서버를 `--show-roi` 로 실행하거나 `/live` 설정 탭.
 - 사건·관제: `events.py`. 저장 `events/`(GitHub 업로드 제외). API: GET `/api/events`, `/api/events/stream`(SSE),
   POST `/api/events/<id>/received`·`/action`(acknowledged/responding/resolved/false_alarm), `/api/events/test`(시험 이벤트, test=true).
   웹훅은 `cfg/control_center.json` 의 webhook_url (2xx 응답일 때만 전달 성공, 실패 시 5회 재시도).

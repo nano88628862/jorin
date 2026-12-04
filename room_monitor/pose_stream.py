@@ -67,6 +67,7 @@ ap.add_argument("--port", type=int, default=8080)
 ap.add_argument("--quality", type=int, default=55, help="미리보기 JPEG 품질")
 ap.add_argument("--stream-fps", type=float, default=8, help="미리보기 전송 FPS 상한 (판단·녹화는 매 프레임)")
 ap.add_argument("--radar", default="on", choices=["on", "off"], help="레이더 수신 (기본 on)")
+ap.add_argument("--show-roi", action="store_true", help="카메라 영상(/stream·스냅샷)에 바닥 영역 선 표시 (기본 끔)")
 ap.add_argument("--radar-cfg", default=radar_mod.DEFAULT_CFG, help="레이더가 멈춰 있을 때 보낼 cfg")
 ap.add_argument("--stream-width", type=int, default=480, help="미리보기 가로 크기, 0이면 원본")
 a = ap.parse_args()
@@ -273,7 +274,7 @@ class Detector:
                 cv2.rectangle(out, (b[0], b[1]), (b[2], b[3]), (0, 220, 255), 3)
             if self.sess.active:
                 cv2.circle(out, (out.shape[1] - 24, 24), 10, (0, 0, 255), -1)
-            if self.fall.roi:
+            if self.fall.roi and a.show_roi:   # 2026-12-04: 기본은 영상에 바닥 영역 선을 그리지 않음 (판단에는 계속 사용, /live 설정 탭은 자체 표시)
                 pts = np.array(self.fall.roi, np.int32).reshape(-1, 1, 2)
                 cv2.polylines(out, [pts], True, (255, 200, 0), 2)
             fs = self.fall_out.get("state", "")

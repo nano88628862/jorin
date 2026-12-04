@@ -170,9 +170,20 @@ def heartbeat_loop():
             fall = st.get("fall") or {}
             pred = st.get("pred") or {}
             label = pred.get("label") if pred.get("persons") else "NONE"
+            cur = ((st.get("events") or {}).get("current") or {})
+            vital = (cur.get("vital") or {}) if cur.get("source", "camera") == "camera" else {}
+
+            def num(v):
+                try:
+                    return int(round(float(v)))
+                except (TypeError, ValueError):
+                    return None
             status = {"detector": "on", "camera_ok": bool(st.get("cam_ok")), "fps": st.get("fps"),
                       "person_state": POSTURE_KO.get(label, label), "fall_state": fall.get("label"),
-                      "alarm": bool(fall.get("alarm")), "hr": None, "br": None}
+                      "alarm": bool(fall.get("alarm")),
+                      # 레이더 바이탈은 낙상 사건이 열려 있을 때만 측정됨 (vital_watch.py)
+                      "hr": num(vital.get("hr_raw")), "br": num(vital.get("br_raw")),
+                      "vital_status": vital.get("status_ko")}
         except Exception:
             status = {"detector": "off", "camera_ok": False}
         try:
