@@ -29,6 +29,7 @@ import scenario_player   # R1~R5 기존 촬영 데이터 재생 + 녹화본 다�
 import scenario_rec      # S1~S10 1분 단계 시나리오 녹화 (원본 영상·관절·판단 저장)
 import vital_watch       # 낙상 사건 중 레이더 호흡 신호 추적 (2026-12-03)
 import queue
+import cam_ctrl   # 2026-12-04: 카메라 줌·팬·틸트 (v4l2-ctl)
 import radar as radar_mod   # 2026-12-03: IWR6843ISK Vital Signs + People Tracking 수신
 
 _HERE0 = os.path.dirname(os.path.abspath(__file__))
@@ -589,6 +590,8 @@ class H(BaseHTTPRequestHandler):
                     self.wfile.flush()
             except (BrokenPipeError, ConnectionResetError, OSError):
                 pass
+        elif p == "/api/camera/ctrl":
+            self._json(dict(cam_ctrl.get(a.dev), locked=_rec_busy()))
         elif p == "/api/test/history":
             self._json({"rows": live_test.history(int(q.get("n", "30")))})
         elif p == "/state":
@@ -662,7 +665,8 @@ class H(BaseHTTPRequestHandler):
             body = {}
         if p == "/api/start":
             meta = {"model": model_path, "model_tried": model_tried, "imgsz": a.imgsz, "conf": a.conf,
-                    "thresholds": posture.T, "camera": {"dev": a.dev, "size": "640x480", "fps_measured": round(g.fps, 2)},
+                    "thresholds": posture.T, "camera": {"dev": a.dev, "size": "640x480", "fps_measured": round(g.fps, 2),
+                               "ctrl": cam_ctrl.values(a.dev)},
                     "radar": radar_summary()}
             self._json(sess.start(str(body.get("subject", "")), str(body.get("note", ""))[:500], body.get("rounds", 1),
                                   meta, plan=str(body.get("plan", "basic")), ids=body.get("ids") or None,
@@ -689,6 +693,10 @@ class H(BaseHTTPRequestHandler):
             inc = det.fall.incident
             before = [inc["seq"]] if inc else []
             self._json(lt.start(str(body.get("test", "")), body.get("tester", ""), body.get("note", ""), seqs_before=before))
+        elif p == "/api/camera/ctrl":
+            if _rec_busy():
+                return self._json({"ok": False, "msg": "촬영·녹화 중에는 줌을 바꿀 수 없습니다 (영상 좌표 기준이 바뀜)"})
+            self._json(cam_ctrl.set_(a.dev, **{k: body.get(k) for k in ("zoom", "pan", "tilt")}))
         elif p == "/api/rec/start":
             if sess.active:
                 return self._json({"ok": False, "msg": "데이터 수집 촬영 중에는 시나리오 녹화를 시작할 수 없습니다"})
@@ -790,6 +798,14 @@ lt = live_test.LiveTest(events=ev, version_fn=lambda: (dict(det.fall.p), fall_de
 scen = scenario_player.Manager(ev)
 srec = scenario_rec.Recorder(ev, fall_detector.VERSION, params_fn=lambda: dict(det.fall.p), cam_fps_fn=lambda: g.fps,
                              roi_fn=lambda: det.fall.roi)
+
+
+srec.cam_ctrl_fn = lambda: cam_ctrl.values(a.dev)   # 시나리오 녹화 meta.json 에 줌 값 기록
+
+
+def _rec_busy():
+    """데이터 수집 촬영 또는 시나리오 녹화 중이면 True (이때는 줌 변경 금지)."""
+    return bool(sess.active or srec.cur)
 
 
 def _on_cam_frame(f, seq, ts):   # 카메라 프레임: 데이터 수집 세션 + 시나리오 녹화
