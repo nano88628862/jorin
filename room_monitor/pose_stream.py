@@ -67,6 +67,7 @@ ap.add_argument("--port", type=int, default=8080)
 ap.add_argument("--quality", type=int, default=55, help="미리보기 JPEG 품질")
 ap.add_argument("--stream-fps", type=float, default=8, help="미리보기 전송 FPS 상한 (판단·녹화는 매 프레임)")
 ap.add_argument("--radar", default="on", choices=["on", "off"], help="레이더 수신 (기본 on)")
+ap.add_argument("--overlay", action="store_true", help="카메라 영상에 관절·사람 박스·하단 상태 글자 표시 (기본 끔)")
 ap.add_argument("--show-roi", action="store_true", help="카메라 영상(/stream·스냅샷)에 바닥 영역 선 표시 (기본 끔)")
 ap.add_argument("--radar-cfg", default=radar_mod.DEFAULT_CFG, help="레이더가 멈춰 있을 때 보낼 cfg")
 ap.add_argument("--stream-width", type=int, default=480, help="미리보기 가로 크기, 0이면 원본")
@@ -268,8 +269,9 @@ class Detector:
             if now - self.last_enc < 1.0 / a.stream_fps:
                 continue
             self.last_enc = now
-            out = r.plot(boxes=False, conf=False)
-            if main is not None:
+            # 2026-12-04: 기본은 원본 영상만 (관절·사람 박스·하단 상태 글자 없음 — 판단 결과는 GUI 에 표시). --overlay 로 다시 표시
+            out = r.plot(boxes=False, conf=False) if a.overlay else f.copy()
+            if main is not None and a.overlay:
                 b = [int(v) for v in persons[main]["box"]]
                 cv2.rectangle(out, (b[0], b[1]), (b[2], b[3]), (0, 220, 255), 3)
             if self.sess.active:
@@ -280,9 +282,11 @@ class Detector:
             fs = self.fall_out.get("state", "")
             col = {"alarm": (40, 40, 255), "warn": (0, 140, 255), "watch": (0, 220, 255), "ok": (90, 220, 90),
                    "sensor": (160, 160, 160)}.get(self.fall_out.get("level"), (200, 200, 200))
-            cv2.rectangle(out, (0, out.shape[0] - 34), (out.shape[1], out.shape[0]), (0, 0, 0), -1)
+            if a.overlay:
+                cv2.rectangle(out, (0, out.shape[0] - 34), (out.shape[1], out.shape[0]), (0, 0, 0), -1)
             lie = self.fall_out.get("lie_s") or 0
-            cv2.putText(out, f"v2: {fs}" + (f" lie {lie:.0f}s" if lie >= 1 else "") + f"  posture: {raw}", (8, out.shape[0] - 10),
+            if a.overlay:
+                cv2.putText(out, f"v2: {fs}" + (f" lie {lie:.0f}s" if lie >= 1 else "") + f"  posture: {raw}", (8, out.shape[0] - 10),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.75, col, 2)
             # 2026-12-04: 촬영 시각(카메라 프레임 수신 시각) 표시 — 미리보기·스냅샷에만, 원본 raw.mp4 에는 넣지 않음
             stamp = time.strftime("%Y-%m-%d %a %H:%M:%S", time.localtime(cap_ts or now))

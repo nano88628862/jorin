@@ -55,7 +55,7 @@
   경로 A 값은 `analysis/optimize_v2.py`(개발 데이터·사람 단위 4겹)로 선정. 바꾸면 그 스크립트를 다시 돌려 근거를 남긴다.
 - 화면: `http://localhost:8080/live` — 개선 판단(v2)·비교·실시간 테스트·설정(바닥 영역·누움 시간·관제 연동).
   카메라를 옮기면 설정 탭에서 **바닥 영역을 다시 지정**한다(`cfg/floor_roi.json`). 누움 시간은 `cfg/fall_params.json`.
-  2026-12-04: 카메라 영상(/stream·스냅샷·`/demo`)에는 바닥 영역 선을 그리지 않는다(판단에는 사용). 보려면 서버를 `--show-roi` 로 실행하거나 `/live` 설정 탭.
+  2026-12-04: 카메라 영상(/stream·스냅샷·`/demo`)은 원본 + 시각만 표시 — 바닥 영역 선(`--show-roi`)·관절/사람 박스/하단 상태 글자(`--overlay`)는 기본 끔. 판단에는 영향 없음.
 - 사건·관제: `events.py`. 저장 `events/`(GitHub 업로드 제외). API: GET `/api/events`, `/api/events/stream`(SSE),
   POST `/api/events/<id>/received`·`/action`(acknowledged/responding/resolved/false_alarm), `/api/events/test`(시험 이벤트, test=true).
   웹훅은 `cfg/control_center.json` 의 webhook_url (2xx 응답일 때만 전달 성공, 실패 시 5회 재시도).
@@ -107,6 +107,8 @@
   값은 `cfg/vital_params.json` 으로 덮어쓸 수 있다(없으면 기본값). 바꾸면 `nice -n 10 .venv/bin/python analysis/eval_vital.py` 로 다시 확인.
 - **호흡수(br)·심박(hr) 숫자는 판단에 쓰지 않는다**: 빈 방에서도 값이 나옴, 숨 참아도 정상처럼 나옴, 들숨 탭 대비 약 절반(2026-12-03 강의실 V0·V2·V10).
   시험용 기준이며 무호흡 진단이 아니다.
+- **v2.6 (2026-12-04)**: 낙상 의심(FALL)도 바닥 누움 30초 + 레이더 호흡 NORMAL 이면 `LIE_OK` 로 해제(빠른 정상 눕기 오경고 대응, 사용자 결정). 급하강 기준 v_fall 은 0.8 유지
+  (가상 시험: 1.0 이면 검출 74→67%, 정상 눕기 오경고 12→10/21 — 손해가 커서 안 올림). 숨 참기면 해제 취소 → 호흡 약함 응급상황.
 - **v2.4 (2026-12-03 밤)**: 장시간 누움(LONG_LIE) 사건에서 바닥 누움 30초 이상 + 레이더 호흡 `NORMAL` → 상태 `LIE_OK`("바닥 누움 · 호흡 정상 (경고 해제)"), 2단계 상향 안 함, 이벤트 `vital_cleared`.
   사건은 열어 둔 채라 레이더 감시 계속 → `WEAK`·`NO_TARGET` 등이 되면 해제 취소(`vital_uncleared`). 급하강 `FALL` 은 해제하지 않음. 숨 멈춤 유지 3→5초(감지 중간 14.5초).
 - 응급상황: 3단계가 되면 이벤트에 `emergency=true`·`headline`·`kind_ko="응급상황 (…)"`, `/live`·`/radar` 에 전체 화면 "🚨 응급상황 발생"(사건이 끝날 때까지, 닫기 가능, /live 경고음 체크 시 반복음).

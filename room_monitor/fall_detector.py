@@ -30,7 +30,7 @@ try:
 except Exception:   # RF 모듈이 없어도 v2 상태 머신은 동작
     fall_rf = None
 
-VERSION = "v2.5"  # v2.5: 상체 세운 앉은 자세 10초 → 정상 복귀 / v2.4: 장시간 누움 + 레이더 호흡 정상 30초 → 경고 해제(LIE_OK) / v2.3: 누움 경로를 '가만히 누운 시간' 기준으로 (뒤척이면 경고 안 함, 10분 체류는 확인) / v2.2: 연속 하강
+VERSION = "v2.6"  # v2.6: 낙상 의심(FALL)도 바닥 누움 30초 + 레이더 호흡 정상이면 경고 해제 / v2.5: 상체 세운 앉은 자세 10초 → 정상 복귀 / v2.4: 장시간 누움 + 레이더 호흡 정상 30초 → 경고 해제(LIE_OK) / v2.3: 누움 경로를 '가만히 누운 시간' 기준으로 (뒤척이면 경고 안 함, 10분 체류는 확인) / v2.2: 연속 하강
 _V22 = "v2.2"  # v2.2: 연속 하강 조건(정상 눕기 오경고 감소) + 위치 미확인 누움 측정 / v2.1: 복귀 판정 개선
 _OLD_VERSION = "v2.1"  # v2.1: 정상 복귀 판정에서 골반 높이 기준 서기 인정 (낙상 판단 조건은 v2.0 과 같음)
 DEFAULTS = dict(
@@ -51,7 +51,7 @@ DEFAULTS = dict(
     recover=2.0, unknown_after=1.0, gap_max=0.5, grace=5.0, ref_max_age=120.0, change_v=0.5,
     # v2.4 (2026-12-03): 장시간 누움(LONG_LIE) 사건에서 바닥 누움 vital_clear_s 초 이상 + 레이더 호흡 신호 정상(vital_watch NORMAL)이면
     # 경고 해제(LIE_OK). 사건은 열어 둔 채라 레이더 호흡 감시는 계속되고, 호흡 약함·레이더 대상 없음이 되면 경고로 되돌린다.
-    # 급하강 낙상 의심(FALL)은 해제하지 않는다. vital_status 를 넣어 주지 않으면(재생·학습) v2.3 과 같다.
+    # v2.6(2026-12-04): 급하강 낙상 의심(FALL)도 같은 조건으로 해제(사용자 결정: 빠른 정상 눕기 오경고 대응). vital_status 없으면(재생·학습) 해제 없음.
     vital_clear=True, vital_clear_s=30.0,
     # v2.5 (2026-12-03 밤): 앉은 자세 복귀 — 상체를 세우고(몸통 기울기 < sit_torso°) 누운 모양이 아닌 상태가 sit_recover_s 초 이어지면
     # 바닥·의자 어디서든 '정상 복귀(앉은 자세)'. 서기 복귀(recover 초)보다 길게 잡아 주저앉은 뒤 잠깐 상체를 든 것만으로 풀리지 않게 함.
@@ -394,7 +394,7 @@ class FallDetector:
         elif self.lie_s >= p["lie_floor_max"]:
             self._open("LONG_LIE", t, f"뒤척임은 있으나 바닥 체류 {self.lie_s / 60:.0f}분 ({loc}) — 일어나지 못하는지 확인")
         inc_kind = self.incident["kind"] if self._active() else None
-        if inc_kind == "LONG_LIE" and p["vital_clear"]:
+        if inc_kind in ("LONG_LIE", "FALL") and p["vital_clear"]:   # v2.6: 낙상 의심도 30초 누움 + 호흡 정상이면 해제
             vs = self.vital_status
             if not self.incident.get("cleared") and vs == "NORMAL" and self.lie_s >= p["vital_clear_s"]:
                 self.incident.update(cleared=True, cleared_t=t, cleared_reason=
@@ -402,7 +402,7 @@ class FallDetector:
             elif self.incident.get("cleared") and vs not in ("NORMAL", "WATCHING", "SETTLING"):
                 self.incident.update(cleared=False, uncleared_t=t, cleared_reason="")
                 self.incident["stage_reason"] = f"경고 해제 후 레이더 상태 {vs} → 다시 확인 필요"
-        if inc_kind == "FALL" and self.lie_s >= p["lie_escalate"]:
+        if inc_kind == "FALL" and self.lie_s >= p["lie_escalate"] and not self.incident.get("cleared"):
             self._stage(2, t, f"낙상 의심 후 바닥 누움 {self.lie_s:.0f}초 지속 (≥{p['lie_escalate']}초)")
         elif inc_kind == "LONG_LIE" and self.still_s >= p["lie_escalate"] and not self.incident.get("cleared"):
             self._stage(2, t, f"가만히 누움 {self.still_s:.0f}초 지속 (≥{p['lie_escalate']}초)")
