@@ -1181,4 +1181,33 @@ Traceback (most recent call last):
     self._sock.sendall(b)
 BrokenPipeError: [Errno 32] Broken pipe
 ----------------------------------------
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               === 2026-12-04 13:41:06 start
+모드: pose_stream.py
+Loading /home/jorin/room_monitor/models/yolo11s-pose.engine for TensorRT inference...
+[12/04/2026-13:41:10] [TRT] [I] Loaded engine size: 22 MiB
+[12/04/2026-13:41:10] [TRT] [W] Using an engine plan file across different models of devices is not recommended and is likely to affect performance or even cause errors.
+[12/04/2026-13:41:10] [TRT] [I] [MemUsageChange] TensorRT-managed allocation in IExecutionContext creation: CPU +0, GPU +18, now: CPU 0, GPU 37 (MiB)
+모델 사용: models/yolo11s-pose.engine
+[ WARN:0@6.412] global cap.cpp:215 open VIDEOIO(V4L2): backend is generally available but can't be used to capture by name
+detect+collect mode: models/yolo11s-pose.engine on http://127.0.0.1:8080/
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 44444)
+Traceback (most recent call last):
+  File "/usr/lib/python3.10/socketserver.py", line 683, in process_request_thread
+    self.finish_request(request, client_address)
+  File "/usr/lib/python3.10/socketserver.py", line 360, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "/usr/lib/python3.10/socketserver.py", line 747, in __init__
+    self.handle()
+  File "/usr/lib/python3.10/http/server.py", line 433, in handle
+    self.handle_one_request()
+  File "/usr/lib/python3.10/http/server.py", line 421, in handle_one_request
+    method()
+  File "/home/jorin/room_monitor/pose_stream.py", line 607, in do_GET
+    self._send(200 if alive else 503, "text/plain",
+  File "/home/jorin/room_monitor/pose_stream.py", line 482, in _send
+    self.wfile.write(body)
+  File "/usr/lib/python3.10/socketserver.py", line 826, in write
+    self._sock.sendall(b)
+BrokenPipeError: [Errno 32] Broken pipe
+----------------------------------------

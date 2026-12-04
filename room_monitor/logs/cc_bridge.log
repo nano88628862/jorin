@@ -87,3 +87,20 @@
 [18:52:47] 관제센터 갱신: EVT-20261202-185220-913b escalated
 [18:53:06] 관제센터 갱신: EVT-20261202-185220-913b recovered
 [18:53:52] 관제센터 연결 실패 (재시도 중): http://172.20.177.47:8000 - <urlopen error timed out>
+[13:41:44] cc_bridge 시작 · 젯슨: http://127.0.0.1:8080 · 관제센터: http://172.20.177.47:8000 · 기기: room-101 · 대상: 지금부터 생기는 사건
+[13:41:44] 젯슨 사건 스트림 연결: http://127.0.0.1:8080
+[13:41:49] 관제센터 연결 실패 (재시도 중): http://172.20.177.47:8000 - <urlopen error timed out>
+[13:48:08] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 created - <urlopen error timed out>
+[13:48:13] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 vital_time - <urlopen error timed out>
+[13:48:14] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[13:48:18] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 recovered - <urlopen error timed out>
+[13:48:24] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[13:48:34] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[13:48:44] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[13:48:54] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[13:49:04] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[13:49:14] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[13:49:24] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[13:49:34] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[13:49:44] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
+[13:49:54] 관제센터 전송 실패 (재시도 예정): EVT-20261204-134803-2e42 retry - <urlopen error timed out>
