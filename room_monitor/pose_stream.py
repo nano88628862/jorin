@@ -283,6 +283,11 @@ class Detector:
             lie = self.fall_out.get("lie_s") or 0
             cv2.putText(out, f"v2: {fs}" + (f" lie {lie:.0f}s" if lie >= 1 else "") + f"  posture: {raw}", (8, out.shape[0] - 10),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.75, col, 2)
+            # 2026-12-04: 촬영 시각(카메라 프레임 수신 시각) 표시 — 미리보기·스냅샷에만, 원본 raw.mp4 에는 넣지 않음
+            stamp = time.strftime("%Y-%m-%d %a %H:%M:%S", time.localtime(cap_ts or now))
+            (tw, th), _ = cv2.getTextSize(stamp, cv2.FONT_HERSHEY_SIMPLEX, 0.7, 2)
+            cv2.rectangle(out, (0, 0), (tw + 16, th + 16), (0, 0, 0), -1)
+            cv2.putText(out, stamp, (8, th + 8), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)
             if a.stream_width and out.shape[1] > a.stream_width:
                 out = cv2.resize(out, (a.stream_width, out.shape[0] * a.stream_width // out.shape[1]),
                                  interpolation=cv2.INTER_AREA)
@@ -497,6 +502,10 @@ class H(BaseHTTPRequestHandler):
             self._page("review.html")
         elif p == "/live":
             self._page("live.html")
+        elif p == "/demo":            # 2026-12-04 최종 시연용 화면 (실시간 테스트만)
+            self._page("demo.html")
+        elif p == "/api/demo/info":
+            self._json(_load_json(DEMO_CFG, {}))
         elif p == "/api/test/catalog":
             self._json({"tests": live_test.TESTS, "params": det.fall.p, "states": fall_detector.STATES,
                         "version": fall_detector.VERSION})
@@ -724,6 +733,8 @@ class H(BaseHTTPRequestHandler):
             det.fall.set_params(**{k: v for k, v in body.items() if k in fall_detector.DEFAULTS})
             _save_json(FALL_CFG, {k: det.fall.p[k] for k in fall_detector.DEFAULTS if det.fall.p[k] != fall_detector.DEFAULTS[k]})
             self._json({"ok": True, "params": det.fall.p})
+        elif p == "/api/demo/reset":
+            self._json(demo_reset())
         elif p == "/api/fall/reset":
             det.fall.reset()
             self._json({"ok": True, "msg": "판단 상태 초기화 (기준 자세·타이머). 사건 기록은 유지"})
@@ -790,6 +801,46 @@ lt = live_test.LiveTest(events=ev, version_fn=lambda: (dict(det.fall.p), fall_de
 scen = scenario_player.Manager(ev)
 srec = scenario_rec.Recorder(ev, fall_detector.VERSION, params_fn=lambda: dict(det.fall.p), cam_fps_fn=lambda: g.fps,
                              roi_fn=lambda: det.fall.roi)
+
+
+DEMO_CFG = os.path.join(HERE, "cfg", "demo.json")
+
+
+def demo_reset():
+    """시연 초기화 (2026-12-04). 지우는 것은 없다:
+    - 관제 사건 기록(events.json, events_log.jsonl, snapshots/) → events/archive_<시각>/ 으로 옮겨 보관하고 목록을 비움
+    - 낙상 판단 상태·레이더 호흡 추적 상태·레이더 파형/추세 기록(메모리)을 비움
+    - 시연 시작 시각을 cfg/demo.json 에 기록 (시연 화면은 이 시각 이후 테스트 결과만 보여 줌)"""
+    global vwatch
+    import shutil
+    if sess.active or srec.cur or lt.cur is not None:
+        return {"ok": False, "msg": "촬영·녹화·테스트가 진행 중입니다. 끝낸 뒤 초기화하세요."}
+    stamp = time.strftime("%Y%m%d_%H%M%S")
+    arch = os.path.join(events.DIR, "archive_" + stamp)
+    with ev.lock:
+        n = len(ev.events)
+        n_open = len(ev._open_events())
+        os.makedirs(arch, exist_ok=True)
+        for name in ("events.json", "events_log.jsonl", "snapshots"):
+            src = os.path.join(events.DIR, name)
+            if os.path.exists(src):
+                shutil.move(src, os.path.join(arch, name))
+        os.makedirs(events.SNAP, exist_ok=True)
+        ev.events, ev.by_seq = {}, {}
+        ev._save(force=True)
+        with open(os.path.join(arch, "README.json"), "w") as fp:
+            json.dump({"archived": time.strftime("%F %T"), "events": n, "open": n_open,
+                       "why": "시연 초기화 (/api/demo/reset). 원본 그대로 보관"}, fp, ensure_ascii=False, indent=1)
+    det.fall.reset()
+    vwatch = vital_watch.VitalWatch(vital_watch.load_params())
+    if rad:
+        with rad.lock:
+            rad.wave.clear(); rad.trend.clear(); rad.vitals = None
+    info = {"since": time.strftime("%F %T"), "since_ts": round(time.time(), 3), "archive": os.path.relpath(arch, HERE),
+            "archived_events": n}
+    _save_json(DEMO_CFG, info)
+    print(f"시연 초기화: 사건 {n}건 → {arch}", flush=True)
+    return dict(ok=True, **info)
 
 
 def _on_cam_frame(f, seq, ts):   # 카메라 프레임: 데이터 수집 세션 + 시나리오 녹화
