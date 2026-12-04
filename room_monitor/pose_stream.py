@@ -70,7 +70,30 @@ ap.add_argument("--stream-fps", type=float, default=8, help="미리보기 전송
 ap.add_argument("--radar", default="on", choices=["on", "off"], help="레이더 수신 (기본 on)")
 ap.add_argument("--radar-cfg", default=radar_mod.DEFAULT_CFG, help="레이더가 멈춰 있을 때 보낼 cfg")
 ap.add_argument("--stream-width", type=int, default=480, help="미리보기 가로 크기, 0이면 원본")
+ap.add_argument("--size", default=os.environ.get("CAM_SIZE", "640x480"),
+                help="카메라 해상도 WxH (기본 640x480, 4:3). 864x480(16:9) 은 가로 화각이 1.33배 넓다 "
+                     "(2026-12-04 실측: 4:3 모드는 센서 좌우 12.5%씩 잘림). 예전 방식은 --size 640x480 또는 CAM_SIZE=640x480")
 a = ap.parse_args()
+try:
+    REQ_W, REQ_H = (int(v) for v in a.size.lower().split("x"))
+except ValueError:
+    raise SystemExit(f"--size 형식 오류: {a.size} (예: 864x480)")
+
+
+def sensor_frac(w, h):
+    """이 해상도가 C920 센서 가로 중 몇 %를 쓰는지. 16:9 계열=1.0, 4:3 계열=0.75 (2026-12-04 실측)."""
+    return 1.0 if w / h > 1.5 else 0.75
+
+
+def convert_roi(pts, src, dst):
+    """바닥 영역 좌표를 다른 해상도로 변환 (화면 가운데 기준, 센서 사용 범위 반영). 실측 대비 오차 약 3px."""
+    (sw, sh), (dw, dh) = src, dst
+    fs, fd = sensor_frac(sw, sh), sensor_frac(dw, dh)
+    out = []
+    for x, y in pts:
+        u = 0.5 + (x / sw - 0.5) * fs / fd          # 대상 화면 가로 비율
+        out.append([round(min(dw - 1, max(0, u * dw)), 1), round(min(dh - 1, max(0, y / sh * dh)), 1)])
+    return out
 
 
 def load_model():
@@ -80,7 +103,7 @@ def load_model():
     else:
         cands = [a.model] + (["models/yolo11s-pose.pt"] if a.model != "models/yolo11s-pose.pt" else [])
     tried = []
-    dummy = np.zeros((480, 640, 3), np.uint8)
+    dummy = np.zeros((REQ_H, REQ_W, 3), np.uint8)
     for path in cands:
         p = os.path.join(HERE, path)
         if not os.path.exists(p):
@@ -99,6 +122,34 @@ def load_model():
                 print(f"모델 실패 ({path}, 시도 {attempt + 1}): {e}", flush=True)
                 time.sleep(2)
     raise SystemExit(f"사용 가능한 모델이 없음: {tried}")
+
+
+ROI_NOTE = ""
+
+
+def load_roi(size):
+    """cfg/floor_roi.json 을 읽고, 저장된 해상도가 지금과 다르면 변환해서 쓴다 (파일은 바꾸지 않음)."""
+    global ROI_NOTE
+    c = _load_json(ROI_CFG, {})
+    pts = c.get("points") or None
+    if not pts:
+        return None
+    try:
+        src = tuple(int(v) for v in str(c.get("frame", "640x480")).split("x"))
+    except ValueError:
+        src = (640, 480)
+    if src != tuple(size):
+        pts = convert_roi(pts, src, size)
+        ROI_NOTE = (f"바닥 영역은 {src[0]}x{src[1]} 화면에서 지정한 것을 {size[0]}x{size[1]} 로 자동 변환한 것입니다. "
+                    "새로 보이는 좌우 가장자리는 영역에 포함되지 않으니 설정 탭에서 다시 지정하세요.")
+        print("바닥 영역 변환:", ROI_NOTE, flush=True)
+    return pts
+
+
+def _backup_roi():
+    if os.path.exists(ROI_CFG):
+        import shutil
+        shutil.copy2(ROI_CFG, ROI_CFG + time.strftime(".bak.%Y%m%d_%H%M%S"))
 
 
 class Grabber:
@@ -123,9 +174,12 @@ class Grabber:
                 raise SystemExit(f"카메라를 열 수 없음: {a.dev}")
             return False
         self.cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
-        self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
-        self.cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
+        self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, REQ_W)
+        self.cap.set(cv2.CAP_PROP_FRAME_HEIGHT, REQ_H)
         self.cap.set(cv2.CAP_PROP_FPS, 30)
+        self.size = (int(self.cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(self.cap.get(cv2.CAP_PROP_FRAME_HEIGHT)))
+        if self.size != (REQ_W, REQ_H):
+            print(f"경고: 카메라가 {REQ_W}x{REQ_H} 대신 {self.size[0]}x{self.size[1]} 로 열림", flush=True)
         return True
 
     def _loop(self):
@@ -171,7 +225,7 @@ class Detector:
         self.jpg, self.seq, self.fps, self.infer_ms = None, 0, 0.0, 0.0
         self.smooth, self.last_enc = posture.Smoother(10), 0.0
         self.prev_hip = None
-        roi = _load_json(ROI_CFG, {}).get("points") or None
+        roi = load_roi(grabber.size)
         import fall_rf
         self.rf_model, self.rf_active = fall_rf.load_active()   # cfg/fall_model.json (enabled 일 때만), 없으면 v2 만
         self.fall = fall_detector.FallDetector(roi=roi, rf=self.rf_model, combine=self.rf_active.get("combine") if self.rf_model else None,
@@ -535,7 +589,8 @@ class H(BaseHTTPRequestHandler):
                 pass
         elif p == "/api/fall/config":
             self._json({"version": fall_detector.VERSION, "params": det.fall.p, "defaults": fall_detector.DEFAULTS,
-                        "roi": det.fall.roi, "states": fall_detector.STATES, "levels": fall_detector.LEVEL})
+                        "roi": det.fall.roi, "states": fall_detector.STATES, "levels": fall_detector.LEVEL,
+                        "frame": list(g.size), "roi_note": ROI_NOTE})
         elif p == "/api/control/config":
             self._json(ev.cfg)
         elif p == "/api/events":
@@ -596,7 +651,7 @@ class H(BaseHTTPRequestHandler):
             self._json({"rows": live_test.history(int(q.get("n", "30")))})
         elif p == "/state":
             self._json({"fps": round(det.fps, 1), "infer_ms": round(det.infer_ms), "cam_ok": time.time() - g.last_ok < 2,
-                        "cam_fps": round(g.fps, 1), "cam_reconnects": g.reconnects,
+                        "cam_fps": round(g.fps, 1), "cam_reconnects": g.reconnects, "frame": list(g.size),
                         "model": {"path": model_path, "engine": model_path.endswith(".engine"), "tried": model_tried},
                         "radar": radar_summary(), "pred": det.state, "labels": dict(posture.LABEL_KO, **scenarios.POSTURES),
                         "session": sess.snapshot(), "fall": det.fall_out, "fall_params": det.fall.p,
@@ -665,7 +720,7 @@ class H(BaseHTTPRequestHandler):
             body = {}
         if p == "/api/start":
             meta = {"model": model_path, "model_tried": model_tried, "imgsz": a.imgsz, "conf": a.conf,
-                    "thresholds": posture.T, "camera": {"dev": a.dev, "size": "640x480", "fps_measured": round(g.fps, 2),
+                    "thresholds": posture.T, "camera": {"dev": a.dev, "size": "%dx%d" % g.size, "sensor_width_frac": sensor_frac(*g.size), "fps_measured": round(g.fps, 2),
                                "ctrl": cam_ctrl.values(a.dev)},
                     "radar": radar_summary()}
             self._json(sess.start(str(body.get("subject", "")), str(body.get("note", ""))[:500], body.get("rounds", 1),
@@ -738,13 +793,16 @@ class H(BaseHTTPRequestHandler):
         elif p == "/api/floor_roi":
             pts = body.get("points") or []
             try:
-                pts = [[max(0, min(639, float(x))), max(0, min(479, float(y)))] for x, y in pts][:20]
+                W, H = g.size
+                pts = [[max(0, min(W - 1, float(x))), max(0, min(H - 1, float(y)))] for x, y in pts][:20]
             except (TypeError, ValueError):
                 return self._json({"ok": False, "msg": "좌표 형식 오류"}, 400)
             if pts and len(pts) < 3:
                 return self._json({"ok": False, "msg": "점이 3개 이상 필요"}, 400)
             det.fall.roi = pts or None
-            _save_json(ROI_CFG, {"points": pts, "updated": time.strftime("%F %T"), "frame": "640x480"})
+            globals()["ROI_NOTE"] = ""   # 지금 해상도로 새로 지정했으므로 변환 안내 해제
+            _backup_roi()
+            _save_json(ROI_CFG, {"points": pts, "updated": time.strftime("%F %T"), "frame": "%dx%d" % g.size})
             self._json({"ok": True, "roi": det.fall.roi})
         elif p == "/api/events/test":
             self._json({"ok": True, "event": ev.create_test(body.get("note", ""), snapshot_fn=lambda: det.jpg)})

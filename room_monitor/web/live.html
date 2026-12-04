@@ -347,26 +347,29 @@ const EXP = {FALL:'낙상 의심', NO_ALARM:'사건 없음', LONG_LIE:'장시간
 async function loadConfig(){
   const c = await (await fetch('/api/fall/config')).json();
   STATES = c.states; LEVELS = c.levels; ROI = c.roi || [];
+  if(c.frame){ cv.width = c.frame[0]; cv.height = c.frame[1]; $('#pv').style.aspectRatio = c.frame[0] + '/' + c.frame[1]; }
+  ROI_NOTE = c.roi_note || '';
   const st = $('#states'); st.innerHTML='';
   Object.keys(STATES).forEach(s=>{const e=document.createElement('span');e.className='st';e.id='st_'+s;e.textContent=STATES[s];st.appendChild(e)});
   const u=document.createElement('span');u.className='st off';u.textContent='불안정 행동 (판단 안 함 · 근거 데이터 없음)';st.appendChild(u);
   const p = c.params; $('#p_watch').value=p.lie_watch; $('#p_long').value=p.lie_long; $('#p_esc').value=p.lie_escalate;
   $('#params').textContent = `${c.version} 기준값 — 경로 A: 급하강 ≥ ${p.v_fall} 몸통/초, 바닥 높이 = 골반 하강 ≥ ${p.low_drop} (해제 여유 ${p.low_hyst}) 또는 골반 ≥ ${p.alt_hip}·머리 ≥ ${p.alt_head}·박스 ≤ ${p.alt_box}, 유지 ≥ ${p.dwell}초, 간격 ${p.window}초 / 경로 B: 바닥 누움 ${p.lie_watch}·${p.lie_long}·${p.lie_escalate}초 / 복귀: 서기 ${p.recover}초 / 관절 신뢰도 ≥ ${p.kp_thr}`;
-  $('#r_info').textContent = ROI.length ? `현재 영역: 점 ${ROI.length}개` : '현재 영역 없음';
+  $('#r_info').textContent = (ROI.length ? `현재 영역: 점 ${ROI.length}개` : '현재 영역 없음') + (ROI_NOTE ? ' — ' + ROI_NOTE : '');
   drawRoi();
   CFG = await (await fetch('/api/control/config')).json();
   $('#c_id').value=CFG.camera_id||''; $('#c_name').value=CFG.camera_name||''; $('#c_url').value=CFG.control_center_url||''; $('#c_hook').value=CFG.webhook_url||'';
   $('#cclink').href = CFG.control_center_url || '#'; $('#cclink').style.opacity = CFG.control_center_url ? 1 : .4;
 }
 // ---------------- 바닥 영역
-const cv = $('#cv'), cx = cv.getContext('2d');
-function drawRoi(){ cx.clearRect(0,0,640,480); if(!ROI.length) return;
+const cv = $('#cv'), cx = cv.getContext('2d');   // 캔버스 크기는 카메라 해상도(c.frame)를 따름
+let ROI_NOTE = '';
+function drawRoi(){ cx.clearRect(0,0,cv.width,cv.height); if(!ROI.length) return;
   cx.strokeStyle='#5cd0ff'; cx.fillStyle='rgba(92,208,255,.15)'; cx.lineWidth=3; cx.beginPath();
   ROI.forEach(([x,y],i)=> i?cx.lineTo(x,y):cx.moveTo(x,y)); if(!editing) cx.closePath(); cx.stroke(); if(!editing) cx.fill();
   ROI.forEach(([x,y])=>{cx.beginPath();cx.arc(x,y,5,0,7);cx.fillStyle='#5cd0ff';cx.fill()}); }
 cv.addEventListener('click', e=>{ if(!editing) return; const r=cv.getBoundingClientRect();
-  const s=Math.min(r.width/640, r.height/480), ox=(r.width-640*s)/2, oy=(r.height-480*s)/2;
-  const x=(e.clientX-r.left-ox)/s, y=(e.clientY-r.top-oy)/s; if(x<0||y<0||x>640||y>480) return; ROI.push([Math.round(x),Math.round(y)]); drawRoi();
+  const W=cv.width, H=cv.height, s=Math.min(r.width/W, r.height/H), ox=(r.width-W*s)/2, oy=(r.height-H*s)/2;
+  const x=(e.clientX-r.left-ox)/s, y=(e.clientY-r.top-oy)/s; if(x<0||y<0||x>W||y>H) return; ROI.push([Math.round(x),Math.round(y)]); drawRoi();
   $('#r_info').textContent=`지정 중: 점 ${ROI.length}개`; });
 $('#r_edit').onclick=()=>{ editing=true; ROI=[]; $('#pv').classList.add('edit'); drawRoi(); $('#r_info').textContent='영상에서 바닥 꼭짓점을 클릭하세요'; };
 $('#r_undo').onclick=()=>{ ROI.pop(); drawRoi(); };

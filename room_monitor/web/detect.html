@@ -429,6 +429,7 @@ function takeBox(t, title){
 
 function render(s){
   KO = Object.assign(KO, s.labels || {});
+  if(s.frame) document.querySelector('.preview').style.aspectRatio = s.frame[0] + '/' + s.frame[1];   // 카메라 해상도 비율
   $('#fps').textContent = s.fps; $('#camfps').textContent = s.cam_fps; $('#np').textContent = s.pred.persons;
   $('#conn').textContent = s.cam_ok ? '카메라 정상' : '카메라 응답 없음';
   $('#conn').style.color = s.cam_ok ? '' : 'var(--bad)';

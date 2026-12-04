@@ -5,6 +5,7 @@
 
 ## 핵심 정보
 - 카메라: Logitech C920 `/dev/video0`. 한 번에 한 프로세스만 사용할 수 있다.
+- 해상도: 기본 **640x480 (4:3)**. 2026-12-04 실측: 4:3 은 센서 좌우가 12.5%씩 잘려 가로 화각이 75%, 864x480(16:9) 은 가로 100%(위아래는 둘 다 100%라 더 넓어지지 않음). 16:9 가 필요하면 `CAM_SIZE=864x480 scripts/cam.sh restart detect` (팀 결정으로 4:3 유지). 바닥 영역(`cfg/floor_roi.json`)은 저장한 해상도(`frame`)가 다르면 자동 변환해서 쓴다. 줌은 카메라 내부 디지털 줌 1~5배(`/api/camera/ctrl`, 화면의 줌 슬라이더)이며 촬영 중에는 잠긴다.
 - Python은 반드시 `.venv/bin/python`을 쓴다 (torch 2.8 / ultralytics / TensorRT, `constraints.txt` 고정). 패키지·JetPack·CUDA를 업그레이드하지 않는다.
 - 영상 서버는 `127.0.0.1:8080`에서만 열린다(학교 Wi-Fi에 노출 금지, `0.0.0.0`으로 바꾸지 않는다).
 - 팀원 파일은 삭제하거나 덮어쓰지 않는다. 수정할 때는 `파일.bak.YYYYmmdd_HHMMSS`로 백업을 먼저 만든다.
@@ -112,3 +113,11 @@
 - 관제센터 전달은 노트북 관제센터 서버 + 젯슨 `cc_bridge.py --cc http://<노트북IP>:8000` 둘 다 켜져 있어야 한다(사건 전체를 그대로 넘기므로 3단계·vital 필드도 전달됨).
 - 표시: `/live` 개선 판단·시나리오 탭 "레이더 바이탈" 배너, `/radar` 상단 "낙상 후 바이탈 추적", `/health` 의 `vital=`. 시나리오 기대값 `vital:WEAK`·`no_vital:WEAK`(V9·V10).
 - 레이더 배치: 1m 높이·아래 15° 면 바닥은 약 1.4m 부터 보이고 추적 영역은 정면 2m 까지 → 매트는 레이더 정면 1.5~1.8m, 카메라 기준 옆으로 눕기.
+
+## 응급관제센터 연동 (cc_bridge.py)
+- `cc_bridge.py`는 events.py API로 사건을 노트북 관제센터(monitoring-system/server.py)에 중계한다. 팀원 파일은 수정하지 않는다.
+- 사용하는 API: `/api/events/stream`, `/api/events?open=1`, `/api/events/<id>/snapshot.jpg`, `/api/events/<id>/received`, `/api/events/<id>/action`, `/state`
+- 사용하는 사건 필드: id, kind, kind_ko, stage, stage_reason, reason, recovered, sensor_status, admin.status/history, created_ts, test, drill
+- 위 API·필드를 바꾸거나 새 사건 종류(kind)를 추가하면 이강옥에게 알린다 (관제센터 표시·등급 매핑 수정 필요).
+- 실행: `.venv/bin/python cc_bridge.py --cc http://<노트북IP>:8000` (IP는 매번 확인)
+- 연동 점검: `curl -X POST http://127.0.0.1:8080/api/events/test -H 'Content-Type: application/json' -d '{"note":"연동 확인"}'`
