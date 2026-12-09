@@ -1555,3 +1555,65 @@ BrokenPipeError: [Errno 32] Broken pipe
 시연 초기화: 사건 3건 → /home/jorin/room_monitor/events/archive_20261204_161000
 시연 초기화: 사건 1건 → /home/jorin/room_monitor/events/archive_20261204_161752
 시연 초기화: 사건 2건 → /home/jorin/room_monitor/events/archive_20261204_162049
+=== 2026-12-09 22:12:08 start
+모드: pose_stream.py
+Loading /home/jorin/room_monitor/models/yolo11s-pose.engine for TensorRT inference...
+[12/09/2026-22:12:13] [TRT] [I] Loaded engine size: 22 MiB
+[12/09/2026-22:12:13] [TRT] [W] Using an engine plan file across different models of devices is not recommended and is likely to affect performance or even cause errors.
+NvMapMemAllocInternalTagged: 1075072515 error 12
+NvMapMemHandleAlloc: error 0
+NvMapMemAllocInternalTagged: 1075072515 error 12
+NvMapMemHandleAlloc: error 0
+[12/09/2026-22:12:13] [TRT] [E] [defaultAllocator.cpp::allocate::31] Error Code 1: Cuda Runtime (out of memory)
+[12/09/2026-22:12:13] [TRT] [W] Requested amount of GPU memory (19987056 bytes) could not be allocated. There may not be enough free memory for allocation to succeed.
+[12/09/2026-22:12:13] [TRT] [E] [safeDeserialize.cpp::load::284] Error Code 2: OutOfMemory (Requested size was 19987056 bytes.)
+ERROR ❌ TensorRT model exported with a different version than expected
+
+모델 실패 (models/yolo11s-pose.engine, 시도 1): 'NoneType' object has no attribute 'create_execution_context'
+Loading /home/jorin/room_monitor/models/yolo11s-pose.engine for TensorRT inference...
+[12/09/2026-22:12:15] [TRT] [I] Loaded engine size: 22 MiB
+[12/09/2026-22:12:15] [TRT] [W] Using an engine plan file across different models of devices is not recommended and is likely to affect performance or even cause errors.
+NvMapMemAllocInternalTagged: 1075072515 error 12
+NvMapMemHandleAlloc: error 0
+NvMapMemAllocInternalTagged: 1075072515 error 12
+NvMapMemHandleAlloc: error 0
+[12/09/2026-22:12:15] [TRT] [E] [defaultAllocator.cpp::allocate::31] Error Code 1: Cuda Runtime (out of memory)
+[12/09/2026-22:12:15] [TRT] [W] Requested amount of GPU memory (19493888 bytes) could not be allocated. There may not be enough free memory for allocation to succeed.
+[12/09/2026-22:12:15] [TRT] [E] [executionContext.cpp::ExecutionContext::565] Error Code 2: OutOfMemory (Requested size was 19493888 bytes.)
+모델 실패 (models/yolo11s-pose.engine, 시도 2): 'NoneType' object has no attribute 'get_tensor_shape'
+NvMapMemAllocInternalTagged: 1075072515 error 12
+NvMapMemHandleAlloc: error 0
+NvMapMemAllocInternalTagged: 1075072515 error 12
+NvMapMemHandleAlloc: error 0
+모델 실패 (models/yolo11s-pose.pt, 시도 1): CUDA error: CUBLAS_STATUS_ALLOC_FAILED when calling `cublasCreate(handle)`
+NvMapMemAllocInternalTagged: 1075072515 error 12
+NvMapMemHandleAlloc: error 0
+NvMapMemAllocInternalTagged: 1075072515 error 12
+NvMapMemHandleAlloc: error 0
+모델 실패 (models/yolo11s-pose.pt, 시도 2): CUDA error: CUBLAS_STATUS_ALLOC_FAILED when calling `cublasCreate(handle)`
+사용 가능한 모델이 없음: [{'model': 'models/yolo11s-pose.engine', 'ok': False, 'err': "AttributeError: 'NoneType' object has no attribute 'create_execution_context'"}, {'model': 'models/yolo11s-pose.engine', 'ok': False, 'err': "AttributeError: 'NoneType' object has no attribute 'get_tensor_shape'"}, {'model': 'models/yolo11s-pose.pt', 'ok': False, 'err': 'RuntimeError: CUDA error: CUBLAS_STATUS_ALLOC_FAILED when calling `cublasCreate(handle)`'}, {'model': 'models/yolo11s-pose.pt', 'ok': False, 'err': 'RuntimeError: CUDA error: CUBLAS_STATUS_ALLOC_FAILED when calling `cublasCreate(handle)`'}]
+=== 2026-12-09 22:12:34 start
+모드: pose_stream.py
+Loading /home/jorin/room_monitor/models/yolo11s-pose.engine for TensorRT inference...
+[12/09/2026-22:12:37] [TRT] [I] Loaded engine size: 22 MiB
+[12/09/2026-22:12:37] [TRT] [W] Using an engine plan file across different models of devices is not recommended and is likely to affect performance or even cause errors.
+[12/09/2026-22:12:37] [TRT] [I] [MemUsageChange] TensorRT-managed allocation in IExecutionContext creation: CPU +0, GPU +18, now: CPU 0, GPU 37 (MiB)
+모델 사용: models/yolo11s-pose.engine
+[ WARN:0@4.928] global cap.cpp:215 open VIDEOIO(V4L2): backend is generally available but can't be used to capture by name
+[ WARN:0@5.429] global cap.cpp:215 open VIDEOIO(V4L2): backend is generally available but can't be used to capture by name
+[ WARN:0@5.932] global cap.cpp:215 open VIDEOIO(V4L2): backend is generally available but can't be used to capture by name
+[ WARN:0@6.433] global cap.cpp:215 open VIDEOIO(V4L2): backend is generally available but can't be used to capture by name
+[ WARN:0@6.934] global cap.cpp:215 open VIDEOIO(V4L2): backend is generally available but can't be used to capture by name
+[ WARN:0@7.435] global cap.cpp:215 open VIDEOIO(V4L2): backend is generally available but can't be used to capture by name
+[ WARN:0@7.936] global cap.cpp:215 open VIDEOIO(V4L2): backend is generally available but can't be used to capture by name
+[ WARN:0@8.437] global cap.cpp:215 open VIDEOIO(V4L2): backend is generally available but can't be used to capture by name
+[ WARN:0@8.938] global cap.cpp:215 open VIDEOIO(V4L2): backend is generally available but can't be used to capture by name
+[ WARN:0@9.438] global cap.cpp:215 open VIDEOIO(V4L2): backend is generally available but can't be used to capture by name
+[ WARN:0@9.939] global cap.cpp:215 open VIDEOIO(V4L2): backend is generally available but can't be used to capture by name
+[ WARN:0@10.440] global cap.cpp:215 open VIDEOIO(V4L2): backend is generally available but can't be used to capture by name
+[ WARN:0@10.941] global cap.cpp:215 open VIDEOIO(V4L2): backend is generally available but can't be used to capture by name
+[ WARN:0@11.442] global cap.cpp:215 open VIDEOIO(V4L2): backend is generally available but can't be used to capture by name
+[ WARN:0@11.943] global cap.cpp:215 open VIDEOIO(V4L2): backend is generally available but can't be used to capture by name
+[ WARN:0@12.444] global cap.cpp:215 open VIDEOIO(V4L2): backend is generally available but can't be used to capture by name
+카메라를 열 수 없음: /dev/video0
+=== 2026-12-09 22:13:40 start (카메라 없이 GUI)
